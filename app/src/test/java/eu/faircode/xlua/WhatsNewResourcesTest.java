@@ -33,7 +33,7 @@ public class WhatsNewResourcesTest {
 
     private static void assertChangelog(String changelog) {
         assertNotNull(changelog);
-        assertTrue(changelog.contains("XPrivacyFlux v1.6.8"));
+        assertTrue(changelog.contains("XPrivacyFlux v1.7.0"));
         assertTrue(changelog.contains(REPOSITORY));
         assertEquals(1, occurrences(changelog, "https://"));
 
