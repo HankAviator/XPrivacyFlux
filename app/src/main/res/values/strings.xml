@@ -855,6 +855,8 @@
     <string name="pro_fingerprint" translatable="false">1062ae961d78854f6c9cd872c4388232849c799</string>
 
     <!-- XPL-EX 1.5.8 interface -->
+    <string name="hide_hook_filters">Hide hook filters</string>
+    <string name="show_hook_filters">Show hook filters</string>
     <string name="main_filter_user_apps">User apps</string>
     <string name="main_filter_all_apps">All apps</string>
     <string name="main_filter_hooks">Apps with assigned hooks</string>

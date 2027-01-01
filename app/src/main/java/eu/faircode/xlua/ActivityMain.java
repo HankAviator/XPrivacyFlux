@@ -127,8 +127,16 @@ public class ActivityMain extends ActivityBase {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("filterPanelExpanded", filterPanelExpanded);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null)
+            filterPanelExpanded = savedInstanceState.getBoolean("filterPanelExpanded", true);
 
         manager.ensureIsOpen(this, PrefManager.SETTINGS_MAIN);
         // Startup is intentionally non-blocking. Module/database diagnostics are
@@ -726,7 +734,7 @@ public class ActivityMain extends ActivityBase {
             panelToggle.setIcon(filterPanelExpanded
                     ? R.drawable.ic_expand_less_white_24dp
                     : R.drawable.ic_expand_more_white_24dp);
-            panelToggle.setTitle(filterPanelExpanded ? "Скрыть фильтры" : "Показать фильтры");
+            panelToggle.setTitle(filterPanelExpanded ? R.string.hide_hook_filters : R.string.show_hook_filters);
         }
         MenuItem menuSearch = menu.findItem(R.id.menu_search);
         final SearchView searchView = (SearchView) menuSearch.getActionView();
@@ -749,7 +757,7 @@ public class ActivityMain extends ActivityBase {
                 panelToggle.setIcon(expanded
                         ? R.drawable.ic_expand_less_white_24dp
                         : R.drawable.ic_expand_more_white_24dp);
-                panelToggle.setTitle(expanded ? "Скрыть фильтры" : "Показать фильтры");
+                panelToggle.setTitle(expanded ? R.string.hide_hook_filters : R.string.show_hook_filters);
             }
         }
     }

@@ -247,24 +247,19 @@ public class FragmentMain extends Fragment implements ILoader {
     public void setFilterPanelVisible(boolean visible, boolean animate) {
         panelExpanded = visible;
         if (filterPanel == null) return;
-        filterPanel.animate().withEndAction(null);
-        filterPanel.animate().cancel();
         ((eu.faircode.xlua.ui.dashboard.DashboardSelector) spGroup).dismissPopup();
-        filterPanel.setTranslationY(0f);
-        if (!animate || !dataLoaded) {
-            filterPanel.setAlpha(1f);
-            filterPanel.setVisibility(visible && dataLoaded ? View.VISIBLE : View.GONE);
-        } else if (visible) {
-            filterPanel.setVisibility(View.VISIBLE);
-            filterPanel.animate().alpha(1f).setDuration(180).start();
-        } else {
-            filterPanel.animate().alpha(0f).setDuration(160).withEndAction(() -> {
-                if (!panelExpanded && filterPanel != null) {
-                    filterPanel.setVisibility(View.GONE);
-                    filterPanel.setAlpha(1f);
-                }
-            }).start();
+        int visibility = visible && dataLoaded ? View.VISIBLE : View.GONE;
+        if (visibility == filterPanel.getVisibility()) return;
+
+        if (animate && dataLoaded && swipeRefresh.isLaidOut()) {
+            ViewGroup root = (ViewGroup) filterPanel.getParent();
+            android.transition.TransitionManager.endTransitions(root);
+            android.transition.TransitionSet change = new android.transition.TransitionSet();
+            change.addTransition(new android.transition.ChangeBounds().addTarget(swipeRefresh));
+            change.addTransition(new android.transition.Fade().addTarget(filterPanel));
+            android.transition.TransitionManager.beginDelayedTransition(root, change.setDuration(180));
         }
+        filterPanel.setVisibility(visibility);
     }
 
     private void updateRestrictionVisibility() {
@@ -274,10 +269,8 @@ public class FragmentMain extends Fragment implements ILoader {
 
     @Override
     public void onDestroyView() {
-        if (filterPanel != null) {
-            filterPanel.animate().withEndAction(null);
-            filterPanel.animate().cancel();
-        }
+        if (filterPanel != null && filterPanel.getParent() instanceof ViewGroup)
+            android.transition.TransitionManager.endTransitions((ViewGroup) filterPanel.getParent());
         if (spGroup != null)
             ((eu.faircode.xlua.ui.dashboard.DashboardSelector) spGroup).dismissPopup();
         filterPanel = null;

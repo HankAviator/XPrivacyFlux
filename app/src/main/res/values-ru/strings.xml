@@ -60,6 +60,8 @@
     <string name="group_use_camera">Использование камеры</string>
     <string name="group_use_tracking">Использование отслеживания</string>
     <!-- Интерфейс XPL-EX 1.5.8 -->
+    <string name="hide_hook_filters">Скрыть фильтры</string>
+    <string name="show_hook_filters">Показать фильтры</string>
     <string name="main_filter_user_apps">Пользовательские приложения</string>
     <string name="main_filter_all_apps">Все приложения</string>
     <string name="main_filter_hooks">Приложения с назначенными хуками</string>
