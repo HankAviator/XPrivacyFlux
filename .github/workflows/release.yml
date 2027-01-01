@@ -152,10 +152,17 @@ jobs:
           inspect() {
             local repo=$1 tag=$2 releases
             if [[ "$repo" == "$listing" ]]; then
-              github "$repo" api "repos/$repo" | jq -e '.permissions.push and (.archived | not)' >/dev/null
+              local access
+              access=$(github "$repo" api --include "repos/$repo" --jq '.permissions.push and (.archived | not)') || return 1
+              grep -Eiq '^x-oauth-scopes:.*\b(public_repo|repo)\b' <<< "$access" || {
+                echo "::error::LSPOSED_TOKEN needs public_repo access" >&2
+                exit 1
+              }
+              grep -qx 'true' <<< "$access" || { echo "::error::Missing LSPosed push permission" >&2; return 1; }
+              echo "LSPosed repository access verified" >&2
             fi
             releases=$(github "$repo" api --paginate "repos/$repo/releases?per_page=100" --slurp |
-              jq --arg tag "$tag" 'add // [] | map(select(.tag_name == $tag))')
+              jq --arg tag "$tag" 'add // [] | map(select(.tag_name == $tag))') || return 1
             if [[ "$releases" == '[]' ]]; then
               echo missing
             elif jq -e --arg apk "$apk" --arg digest "$digest" '
@@ -163,7 +170,12 @@ jobs:
                 any(.assets[]; .name == $apk and .state == "uploaded" and .digest == $digest))' <<< "$releases" >/dev/null; then
               echo published
             else
-              echo "::error::$repo $tag already exists with a different APK or incomplete release. Check it before retrying." >&2
+              if [[ "$PUBLISH" != true ]]; then
+                echo "::warning::$repo $tag already exists with a different APK or incomplete release. Publishing would be blocked." >&2
+                echo conflict
+                return
+              fi
+              echo "::error::$repo $tag conflicts with this build. Bump the version or retry the failed job with the original artifact." >&2
               return 1
             fi
           }
