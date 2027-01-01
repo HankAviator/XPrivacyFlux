@@ -905,6 +905,21 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         private final boolean refresh;
         private final List<AppXpPacket> prev;
         private final List<AppXpPacket> next;
+        private final Map<AppXpPacket, Map<String, AssignmentPacket>> assignmentIndexes =
+                new java.util.IdentityHashMap<>();
+
+        private Map<String, AssignmentPacket> indexAssignments(AppXpPacket app) {
+            Map<String, AssignmentPacket> indexed = assignmentIndexes.get(app);
+            if (indexed != null)
+                return indexed;
+
+            indexed = new java.util.HashMap<>();
+            for (AssignmentPacket assignment : app.getAssignments(group))
+                if (assignment.hook != null && !indexed.containsKey(assignment.hook))
+                    indexed.put(assignment.hook, assignment);
+            assignmentIndexes.put(app, indexed);
+            return indexed;
+        }
 
         AppDiffCallback(boolean refresh, List<AppXpPacket> prev, List<AppXpPacket> next) {
             this.refresh = refresh;
@@ -933,15 +948,17 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
             if (!Objects.equals(app1.icon, app2.icon) ||
                     !Objects.equals(app1.label, app2.label) ||
                     app1.enabled != app2.enabled ||
-                    app1.persistent != app2.persistent ||
-                    app1.getAssignments(group).size() != app2.getAssignments(group).size())
+                    app1.persistent != app2.persistent)
                 return false;
 
-            for (AssignmentPacket a1 : app1.getAssignments(group)) {
-                int i2 = app2.assignmentIndex(a1);
-                if (i2 < 0) return false;
+            Map<String, AssignmentPacket> assignments2 = indexAssignments(app2);
+            java.util.Collection<AssignmentPacket> assignments1 = app1.getAssignments(group);
+            if (assignments1.size() != assignments2.size())
+                return false;
 
-                AssignmentPacket a2 = app2.assignmentAt(i2);
+            for (AssignmentPacket a1 : assignments1) {
+                AssignmentPacket a2 = assignments2.get(a1.hook);
+                if (a2 == null) return false;
                 if (a1.installed != a2.installed ||
                         a1.used != a2.used ||
                         a1.restricted != a2.restricted)
