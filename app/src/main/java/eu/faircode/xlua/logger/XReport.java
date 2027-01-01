@@ -16,8 +16,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Timer;
-import java.util.TimerTask;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 
 import eu.faircode.xlua.xposed.api101.ModernMethodHook;
 import eu.faircode.xlua.DebugUtil;
@@ -40,7 +42,23 @@ public class XReport {
     public static final String COMMAND_METHOD = "report";
 
     private static final Map<String, Map<String, Bundle>> queue = new HashMap<String, Map<String, Bundle>>();
-    private static Timer timer = null;
+    private static final ScheduledThreadPoolExecutor flushExecutor = createFlushExecutor();
+    private static ScheduledFuture<?> flushTask;
+
+    private static ScheduledThreadPoolExecutor createFlushExecutor() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, new ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable runnable) {
+                Thread thread = new Thread(runnable, "XPrivacyFlux-report-flush");
+                thread.setDaemon(true);
+                return thread;
+            }
+        });
+        executor.setKeepAliveTime(1, TimeUnit.SECONDS);
+        executor.allowCoreThreadTimeOut(true);
+        executor.setRemoveOnCancelPolicy(true);
+        return executor;
+    }
 
     public static void fieldException(Context context, Exception exception, XHook hook, Field field) { fieldException(context, exception, hook, field, true); }
     public static void fieldException(Context context, Exception exception, XHook hook, Field field, boolean log) {
@@ -159,27 +177,25 @@ public class XReport {
                     queue.put(key, new HashMap<String, Bundle>());
 
                 Objects.requireNonNull(queue.get(key)).put(report.hook, report.toBundle());
-                if (timer == null) {
-                    timer = new Timer();
-                    timer.schedule(new TimerTask() {
-                        public void run() {
-                            List<Bundle> work = new ArrayList<>();
-                            synchronized (queue) {
-                                for (String key : queue.keySet())
-                                    for (String hook : Objects.requireNonNull(queue.get(key)).keySet())
-                                        work.add(Objects.requireNonNull(queue.get(key)).get(hook));
-                                queue.clear();
-                                timer = null;
-                            }
-
-                            for (Bundle args : work)
-                                XProxyContent.luaCall(context, COMMAND_METHOD, args);
-                        }
-                    }, 1000);
+                if (flushTask == null || flushTask.isDone()) {
+                    flushTask = flushExecutor.schedule(() -> flush(context), 1, TimeUnit.SECONDS);
                 }
             }
         }catch (Exception e) {
             //XLog.e("Failed to Push Report Message to Database!", e, true);
         }
+    }
+
+    private static void flush(Context context) {
+        List<Bundle> work = new ArrayList<>();
+        synchronized (queue) {
+            for (Map<String, Bundle> reports : queue.values())
+                work.addAll(reports.values());
+            queue.clear();
+            flushTask = null;
+        }
+
+        for (Bundle args : work)
+            XProxyContent.luaCall(context, COMMAND_METHOD, args);
     }
 }
