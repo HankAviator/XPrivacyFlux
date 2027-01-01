@@ -12,6 +12,24 @@ import static org.junit.Assert.assertTrue;
 /** Guards fixes derived from the LSPosed API101 runtime log. */
 public class RuntimeLogRegressionTest {
     @Test
+    public void absentLuaCallbacksSkipHookArgumentConstruction() throws Exception {
+        String wrapper = source("src/main/java/eu/faircode/xlua/hooks/LuaHookWrapper.java");
+        int memberCallback = wrapper.indexOf("func = globals.get(function);");
+        int memberArgs = wrapper.indexOf("args = isValid() ? new LuaValue[]", memberCallback);
+        int memberParam = wrapper.indexOf("new XParam(context, param", memberArgs);
+        int fieldCallback = wrapper.indexOf("func = globals.get(\"after\");");
+        int fieldArgs = wrapper.indexOf("args = isValid() ? new LuaValue[]", fieldCallback);
+        int fieldParam = wrapper.indexOf("new XParam(context, field", fieldArgs);
+
+        assertTrue(memberCallback >= 0);
+        assertTrue(memberArgs > memberCallback);
+        assertTrue(memberParam > memberArgs);
+        assertTrue(fieldCallback >= 0);
+        assertTrue(fieldArgs > fieldCallback);
+        assertTrue(fieldParam > fieldArgs);
+    }
+
+    @Test
     public void featureScriptsDoNotCallUnregisteredLuaHelpers() throws Exception {
         String hasFeature = asset("features/spoof_packagemanager_hassystemfeature.lua");
         String allFeatures = asset("features/spoof_packagemanager_getsystemavailablefeatures.lua");

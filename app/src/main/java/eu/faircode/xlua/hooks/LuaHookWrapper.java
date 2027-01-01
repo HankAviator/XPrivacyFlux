@@ -42,10 +42,10 @@ public class LuaHookWrapper {
         closure = new LuaClosure(compiledScript, globals);
         closure.call();
         func = globals.get(function);
-        args = new LuaValue[]{
+        args = isValid() ? new LuaValue[]{
                 CoerceJavaToLua.coerce(hook),
                 CoerceJavaToLua.coerce(new XParam(context, param, settings, propSettings, propMaps, key, useDefault, packageName))
-        };
+        } : null;
     }
 
     public LuaHookWrapper(
@@ -64,10 +64,10 @@ public class LuaHookWrapper {
         closure = new LuaClosure(compiledScript, globals);
         closure.call();
         func = globals.get("after");
-        args = new LuaValue[]{
+        args = isValid() ? new LuaValue[]{
                 CoerceJavaToLua.coerce(hook),
                 CoerceJavaToLua.coerce(new XParam(context, field, settings, propSettings, propMaps, key, useDefault, packageName))
-        };
+        } : null;
     }
 
     public boolean isValid() { return func != null && !func.isnil(); }
