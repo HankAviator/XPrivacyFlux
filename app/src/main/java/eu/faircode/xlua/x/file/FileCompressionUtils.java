@@ -110,7 +110,7 @@ public class FileCompressionUtils {
     static File resolveEntry(File targetFolder, String name) throws IOException {
         File root = targetFolder.getCanonicalFile();
         File output = new File(root, name).getCanonicalFile();
-        if (new File(name).isAbsolute() || !output.toPath().startsWith(root.toPath())
+        if (name.startsWith("/") || new File(name).isAbsolute() || !output.toPath().startsWith(root.toPath())
                 || output.equals(root))
             throw new IOException("ZIP entry escapes destination: " + name);
         return output;
