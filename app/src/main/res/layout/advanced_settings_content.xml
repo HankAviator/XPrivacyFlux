@@ -208,29 +208,6 @@
 
             <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="20dp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/advanced_snackbar_duration" android:textColor="?attr/colorOnSurface" android:textSize="16sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:layout_marginBottom="10dp" android:text="@string/advanced_snackbar_duration_summary" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp" />
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/snackbar_duration_group"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_snackbar_500" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="wrap_content" android:minWidth="0dp" android:insetLeft="0dp" android:insetRight="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:textSize="12sp" android:layout_weight="1" android:text="@string/snackbar_duration_500" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_snackbar_1000" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="wrap_content" android:minWidth="0dp" android:insetLeft="0dp" android:insetRight="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:textSize="12sp" android:layout_weight="1" android:text="@string/snackbar_duration_1000" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_snackbar_1500" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="wrap_content" android:minWidth="0dp" android:insetLeft="0dp" android:insetRight="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:textSize="12sp" android:layout_weight="1" android:text="@string/snackbar_duration_1500" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_snackbar_2000" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="wrap_content" android:minWidth="0dp" android:insetLeft="0dp" android:insetRight="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:textSize="12sp" android:layout_weight="1" android:text="@string/snackbar_duration_2000" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_snackbar_default" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_height="wrap_content" android:minWidth="0dp" android:insetLeft="0dp" android:insetRight="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:textSize="12sp" android:layout_weight="1" android:text="@string/snackbar_duration_2750" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-            </LinearLayout>
-
-            <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="20dp" />
-
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/menu_language" android:textColor="?attr/colorOnSurface" android:textSize="16sp" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:layout_marginBottom="10dp" android:text="@string/advanced_language_summary" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp" />

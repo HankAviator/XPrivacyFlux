@@ -88,13 +88,6 @@
     <string name="advanced_interface">ИНТЕРФЕЙС</string>
     <string name="advanced_gray_system_apps">Серый фон системных приложений</string>
     <string name="advanced_gray_system_apps_summary">Так системные приложения проще отличить от обычных</string>
-    <string name="advanced_snackbar_duration">Длительность уведомлений</string>
-    <string name="advanced_snackbar_duration_summary">Уведомления остаются видимыми 0,5, 1, 1,5, 2 или 2,75 секунды.</string>
-    <string name="snackbar_duration_500">0,5 с</string>
-    <string name="snackbar_duration_1000">1 с</string>
-    <string name="snackbar_duration_1500">1,5 с</string>
-    <string name="snackbar_duration_2000">2 с</string>
-    <string name="snackbar_duration_2750">2,75 с</string>
     <string name="advanced_force_english">Принудительно английский</string>
     <string name="advanced_force_english_summary">Использовать английский независимо от языка системы</string>
     <string name="advanced_hide_fab">Скрывать кнопки при прокрутке</string>

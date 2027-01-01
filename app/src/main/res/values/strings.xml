@@ -881,13 +881,6 @@
     <string name="advanced_interface">INTERFACE</string>
     <string name="advanced_gray_system_apps">Gray System Apps</string>
     <string name="advanced_gray_system_apps_summary">Show system apps with a neutral gray background</string>
-    <string name="advanced_snackbar_duration">Snackbar Duration</string>
-    <string name="advanced_snackbar_duration_summary">Notifications remain visible for 0.5, 1, 1.5, 2, or 2.75 seconds.</string>
-    <string name="snackbar_duration_500">0.5 s</string>
-    <string name="snackbar_duration_1000">1 s</string>
-    <string name="snackbar_duration_1500">1.5 s</string>
-    <string name="snackbar_duration_2000">2 s</string>
-    <string name="snackbar_duration_2750">2.75 s</string>
     <string name="advanced_force_english">Force English</string>
     <string name="advanced_force_english_summary">Use English regardless of the system language</string>
     <string name="advanced_hide_fab">Hide FAB on Scroll</string>

@@ -91,7 +91,6 @@ public class AdvancedSettingsActivity extends ActivityBase {
         bindMonet();
         bindLanguage();
         bindSimpleSwitches();
-        bindSnackbarDuration();
         bindExperimentalSettings();
     }
 
@@ -247,25 +246,6 @@ public class AdvancedSettingsActivity extends ActivityBase {
         });
     }
 
-    private void bindSnackbarDuration() {
-        MaterialButtonToggleGroup group = settingsView.findViewById(R.id.snackbar_duration_group);
-        int duration = preferences.getInt("snackbar_duration_ms", 2750);
-        int checked = duration == 500 ? R.id.btn_snackbar_500
-                : duration == 1000 ? R.id.btn_snackbar_1000
-                : duration == 1500 ? R.id.btn_snackbar_1500
-                : duration == 2000 ? R.id.btn_snackbar_2000 : R.id.btn_snackbar_default;
-        group.check(checked);
-        group.addOnButtonCheckedListener((buttonGroup, checkedId, isChecked) -> {
-            if (!isChecked)
-                return;
-            int selected = checkedId == R.id.btn_snackbar_500 ? 500
-                    : checkedId == R.id.btn_snackbar_1000 ? 1000
-                    : checkedId == R.id.btn_snackbar_1500 ? 1500
-                    : checkedId == R.id.btn_snackbar_2000 ? 2000 : 2750;
-            preferences.edit().putInt("snackbar_duration_ms", selected).apply();
-            showMessage(R.string.advanced_setting_applied);
-        });
-    }
 
     private void bindExperimentalSettings() {
         View section = settingsView.findViewById(R.id.experimental_section);
@@ -329,10 +309,7 @@ public class AdvancedSettingsActivity extends ActivityBase {
     }
 
     private void showMessage(int textResource) {
-        int duration = preferences.getInt("snackbar_duration_ms", 2750);
-        Snackbar snackbar = Snackbar.make(settingsView, textResource, Snackbar.LENGTH_SHORT);
-        snackbar.setDuration(duration);
-        snackbar.show();
+        Snackbar.make(settingsView, textResource, Snackbar.LENGTH_SHORT).show();
     }
 
     @Override
