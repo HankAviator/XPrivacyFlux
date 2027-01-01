@@ -248,11 +248,12 @@ public class DatabaseHelpEx {
             if(DebugUtil.isDebug())
                 Log.d(TAG, "Query Database Table [" + tableName + "] With Query: " + qry);
 
-            Cursor c = db.getDatabase().rawQuery(qry, null);
-            while (c.moveToNext()) {
-                T item = typeClass.newInstance();
-                item.fromCursor(c);
-                items.add(item);
+            try (Cursor c = db.getDatabase().rawQuery(qry, null)) {
+                while (c.moveToNext()) {
+                    T item = typeClass.newInstance();
+                    item.fromCursor(c);
+                    items.add(item);
+                }
             }
         }catch (Exception e) {
             Log.e(TAG, "[getFromDatabase] error , table=" + tableName + " db=" + db);
