@@ -8,9 +8,9 @@ import eu.faircode.xlua.ModuleIdentity;
 import eu.faircode.xlua.XLua;
 import io.github.libxposed.api.XposedModule;
 
-/** libxposed API 101 entry point instantiated once in every scoped process. */
+/** libxposed entry point instantiated once in every scoped process. */
 public final class ModernEntryPoint extends XposedModule {
-    private static final String TAG = "XPL-EX/API101";
+    private static final String TAG = "XPrivacyFlux/Xposed";
 
     private XLua hookRuntime;
     private String processName = "unknown";
@@ -32,7 +32,7 @@ public final class ModernEntryPoint extends XposedModule {
 
     @Override
     public void onPackageReady(@NonNull PackageReadyParam param) {
-        // API 101 loads Settings Provider code into system_server. Its callback
+        // Settings Provider code loads into system_server. Its callback
         // is deliberately not the first package callback in that process.
         if (systemServer) {
             if (!"com.android.providers.settings".equals(param.getPackageName()))
@@ -42,9 +42,13 @@ public final class ModernEntryPoint extends XposedModule {
             // scoped package, not packages loaded later via createPackageContext.
             return;
         }
-        dispatch(new ModernLoadPackage.LoadPackageParam(
+        boolean installed = dispatch(new ModernLoadPackage.LoadPackageParam(
                 param.getPackageName(), processName, param.getClassLoader(),
                 param.getApplicationInfo(), param.isFirstPackage()));
+        // The application bootstrap hook remains installed. Later package events
+        // in this process were already ignored. Keep system lifecycle delivery.
+        if (installed && !systemServer && getApiVersion() >= API_102)
+            detach();
     }
 
     @Override
@@ -53,16 +57,18 @@ public final class ModernEntryPoint extends XposedModule {
                 "android", processName, param.getClassLoader(), null, true));
     }
 
-    private void dispatch(ModernLoadPackage.LoadPackageParam param) {
+    private boolean dispatch(ModernLoadPackage.LoadPackageParam param) {
         try {
             if (hookRuntime == null)
                 throw new IllegalStateException("Module lifecycle is not initialized");
             hookRuntime.handleLoadPackage(param);
             log(Log.INFO, TAG, "Hook installation completed: package=" + param.packageName
                     + " process=" + param.processName);
+            return true;
         } catch (Throwable error) {
             log(Log.ERROR, TAG, "Hook installation failed: package=" + param.packageName
                     + " process=" + param.processName, error);
+            return false;
         }
     }
 }

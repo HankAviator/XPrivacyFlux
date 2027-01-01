@@ -13,10 +13,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import io.github.libxposed.api.XposedInterface;
 
 /**
- * The single compiled bridge from XPL-EX's hook engine to libxposed API 101.
+ * The single compiled bridge from the hook engine to libxposed.
  */
 public final class ModernXposedBridge {
-    private static final String TAG = "XPL-EX/API101";
+    private static final String TAG = "XPrivacyFlux/Xposed";
     private static final AtomicBoolean firstHookExecutionLogged = new AtomicBoolean();
     private static volatile XposedInterface framework;
 

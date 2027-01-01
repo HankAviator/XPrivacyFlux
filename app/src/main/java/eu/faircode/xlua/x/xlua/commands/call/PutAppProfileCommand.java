@@ -6,8 +6,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.util.Pair;
 
-import com.topjohnwu.superuser.Shell;
-
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.api.XProxyContent;
 import eu.faircode.xlua.utilities.JSONUtil;
@@ -198,54 +196,8 @@ public class PutAppProfileCommand extends CallCommandHandlerEx {
             //Best to backup permissions, maybe create files in backup folder like "DataData__perm_777_666" parse the "777" AND "666"
 
             FileEx fromFolder = FileEx.createFromDirectory(path.fullPath);
-            //Pair<Integer, Integer> fromCount = fromFolder.fileAndDirectoryCount(true);
-            //if(DebugUtil.isDebug())
-            //    Log.d(TAG, "[c] Created From Folder: " + fromFolder.getAbsolutePath() + " Is Directory: " + fromFolder.isDirectory() + " To: " + targetFolder.getAbsolutePath() + " From File Count=" + fromCount.first + " From Dir Count=" + fromCount.second);
-
-            //this.file.setPermissions(FileApi.MODE_SOME_RW__770);
-            //targetFolder.setPermissions();
-            //targetFolder.setPermissions(FileApi.MODE_SOME_RW__770, true);
-
-            //boolean makeDirs = targetFolder.mkdirsEx();
-            //if(DebugUtil.isDebug())
-            //    Log.d(TAG, "[c] Created Target Folder: " + targetFolder.getAbsolutePath() + " With result: " + makeDirs);
-
-            RootUtils.MANAGER.requestRoot();
-            boolean hasRoot = Shell.getShell().isRoot();
-            if(DebugUtil.isDebug())
-                Log.d(TAG, "Has Root=" + hasRoot);
-
-            RootUtils.MANAGER.copyFiles(fromFolder.getAbsolutePath(), targetFolder.getAbsolutePath());
-            if(DebugUtil.isDebug())
-                Log.d(TAG, "CP => [" + fromFolder.getAbsolutePath() + "] to [" + targetFolder.getAbsolutePath() + "]");
-
-            //if(!makeDirs)
-            //    return A_CODE.FAILED.toBundle();
-            //targetFolder.setPermissions(FileApi.MODE_SOME_RW__770, true);
-            //dbDir.setPermissions(FileApi.MODE_SOME_RW__770);
-            //if(fromFolder.isDirectory()) {
-                //RootUtils.MANAGER.copyFiles(fromFolder.getAbsolutePath(), targetFolder.getAbsolutePath());
-                //if(DebugUtil.isDebug())
-                //    Log.d(TAG, "CP => [" + fromFolder.getAbsolutePath() + "] to [" + targetFolder.getAbsolutePath() + "]");
-
-                /*ChmodModeBuilder mode = FileApi.getPermissionsOfFileOrDirectory(fromFolder.getCanonicalPath());
-                if(DebugUtil.isDebug())
-                    Log.d(TAG, " File: " + fromFolder.getAbsolutePath() + " Mode:" + Str.toStringOrNull(mode));
-
-
-
-                fromFolder.takeOwnership();
-                fromFolder.setPermissions(FileApi.MODE_SOME_RW__770, true);
-
-                fromFolder.copyToDirectory(targetFolder, true, false, 0);
-
-                fromFolder.takeOwnership(mode.getUid(), mode.getGuid(), true);
-                fromFolder.setPermissions(mode.getMode(), true);*/
-
-                //Pair<Integer, Integer> toCount = targetFolder.fileAndDirectoryCount(true);
-                //if(DebugUtil.isDebug())
-                //    Log.d(TAG, "Finished Backing up Files! to: " + targetFolder.getAbsolutePath() + " Is Dir=" + targetFolder.isDirectory() + " To File Count=" + toCount.first + " To Dir Count=" + toCount.second);
-            //}
+            if (!RootUtils.MANAGER.copyFiles(fromFolder.getAbsolutePath(), targetFolder.getAbsolutePath()))
+                return A_CODE.FAILED;
         }
 
         return A_CODE.SUCCESS;

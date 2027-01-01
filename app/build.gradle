@@ -2,8 +2,8 @@ apply plugin: 'com.android.application'
 
 android {
     namespace "eu.faircode.xlua"
-    compileSdk 36
-    buildToolsVersion "35.0.0"
+    compileSdk 37
+    buildToolsVersion "37.0.0"
 
     compileOptions {
         // Keep the legacy Lua sources compatible: they contain identifiers (for
@@ -14,7 +14,7 @@ android {
     }
     defaultConfig {
         applicationId "io.github.hankaviator.xprivacyflux"
-        // libxposed API 101 targets Android 8.0+; this branch is validated for Android 14+.
+        // Keep Android 8.0 support for API 101 frameworks.
         minSdk 26
         // The legacy AppCompat screens do not yet consume system-bar insets.
         // Target 35+ enforces edge-to-edge and places action items below the
@@ -25,7 +25,6 @@ android {
         // The Android package version and the XPL command protocol are separate.
         // Changing versionCode must not silently change bridge compatibility.
         buildConfigField "String", "BRIDGE_VERSION", '"1.5.5"'
-        archivesBaseName = "XPrivacyFlux-$versionName"
     }
 
     lint {
@@ -47,14 +46,14 @@ android {
             // R8 breaks this runtime path even when the app classes are kept, so
             // release must preserve the same hook behavior as the working debug APK.
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
 
         debug {
             debuggable true
             shrinkResources false
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
@@ -118,9 +117,9 @@ dependencies {
     annotationProcessor 'androidx.annotation:annotation:1.1.0'
     annotationProcessor "com.github.bumptech.glide:compiler:$glide_version"
 
-    // Supplied by LSPosed 2.1.1 at runtime; never package the API implementation in the APK.
-    compileOnly 'io.github.libxposed:api:101.0.1'
-    implementation 'io.github.libxposed:service:101.0.0'
+    // Supplied by LSPosed at runtime; never package the API implementation in the APK.
+    compileOnly 'io.github.libxposed:api:102.0.0'
+    implementation 'io.github.libxposed:service:102.0.0'
     implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
 
     implementation 'com.getkeepsafe.taptargetview:taptargetview:1.14.0'
@@ -128,13 +127,9 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 
-    def coreVersion = "5.0.2"
+    def coreVersion = "6.0.0"
     implementation "com.github.topjohnwu.libsu:core:$coreVersion"
     implementation "com.github.topjohnwu.libsu:service:$coreVersion"
-    implementation "com.github.topjohnwu.libsu:nio:$coreVersion"
-
-
-
 
     // http://www.luaj.org/luaj/3.0/README.html
     // https://mvnrepository.com/artifact/org.luaj/luaj-jse
