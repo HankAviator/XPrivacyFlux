@@ -6,6 +6,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -27,6 +28,26 @@ public class RuntimeLogRegressionTest {
         assertTrue(fieldCallback >= 0);
         assertTrue(fieldArgs > fieldCallback);
         assertTrue(fieldParam > fieldArgs);
+    }
+
+    @Test
+    public void hookGlobalsAreStoredPerThreadWithoutCrossThreadLocking() throws Exception {
+        String core = source("src/main/java/eu/faircode/xlua/x/hook/HookCore.java");
+        assertEquals(2, occurrences(core, "ThreadLocal<Globals> threadGlobals"));
+        assertEquals(2, occurrences(core, "threadGlobals.set(globals)"));
+        assertEquals(2, occurrences(core, "threadGlobals.remove()"));
+        assertFalse(core.contains("synchronized (threadGlobals)"));
+        assertFalse(core.contains("WeakHashMap<Thread, Globals>"));
+    }
+
+    private static int occurrences(String text, String needle) {
+        int count = 0;
+        int position = 0;
+        while ((position = text.indexOf(needle, position)) >= 0) {
+            count++;
+            position += needle.length();
+        }
+        return count;
     }
 
     @Test

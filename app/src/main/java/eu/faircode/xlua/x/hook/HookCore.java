@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.WeakHashMap;
 
 import eu.faircode.xlua.xposed.api101.ModernMethodHook;
 import eu.faircode.xlua.xposed.api101.ModernXposedBridge;
@@ -137,7 +136,7 @@ public class HookCore {
                                 Log.d(TAG, "Definition is a (ALL) Hook! " + definition);
 
                             ModernXposedBridge.hookAllMethods(definition.resolvedClazz, definition.getName(), new ModernMethodHook() {
-                                private final WeakHashMap<Thread, Globals> threadGlobals = new WeakHashMap<>();
+                                private final ThreadLocal<Globals> threadGlobals = new ThreadLocal<>();
                                 @Override
                                 protected void beforeHookedMethod(MethodHookParam param)  { execute(param, "before"); }
                                 @Override
@@ -146,50 +145,44 @@ public class HookCore {
                                 private void execute(MethodHookParam param, String function) {
                                     long run = SystemClock.elapsedRealtime();
                                     try {
-                                        LuaHookWrapper luaMember;
-                                        synchronized (threadGlobals) {
-                                            Thread thread = Thread.currentThread();
-                                            if (!threadGlobals.containsKey(thread))
-                                                threadGlobals.put(thread, XHookUtil.getHookGlobals(
+                                        Globals globals = threadGlobals.get();
+                                        if (globals == null) {
+                                            globals = XHookUtil.getHookGlobals(
+                                                    context,
+                                                    hook,
+                                                    app.settings,
+                                                    app.buildPropSettings,
+                                                    app.buildPropMaps,
+                                                    app.temporaryKey,
+                                                    app.useDefault,
+                                                    app.packageName);
+                                            threadGlobals.set(globals);
+                                        }
+                                        LuaHookWrapper luaMember = LuaHookWrapper
+                                                .createMember(
                                                         context,
                                                         hook,
                                                         app.settings,
                                                         app.buildPropSettings,
                                                         app.buildPropMaps,
+                                                        compiledScript,
+                                                        function,
+                                                        param,
+                                                        globals,
                                                         app.temporaryKey,
                                                         app.useDefault,
-                                                        app.packageName));
-
-                                            Globals globals = threadGlobals.get(thread);
-                                            luaMember = LuaHookWrapper
-                                                    .createMember(
-                                                            context,
-                                                            hook,
-                                                            app.settings,
-                                                            app.buildPropSettings,
-                                                            app.buildPropMaps,
-                                                            compiledScript,
-                                                            function,
-                                                            param,
-                                                            globals,
-                                                            app.temporaryKey,
-                                                            app.useDefault,
-                                                            app.packageName);
-
-                                            if(!luaMember.isValid()) {
-                                                if(BuildConfig.DEBUG && DebugUtil.isDebug())
-                                                    Log.d(TAG, Str.fm("Lua callback is not defined [%s], function=%s", definition.getName(), function));
-                                                return;
-                                            }
+                                                        app.packageName);
+                                        if(!luaMember.isValid()) {
+                                            if(BuildConfig.DEBUG && DebugUtil.isDebug())
+                                                Log.d(TAG, Str.fm("Lua callback is not defined [%s], function=%s", definition.getName(), function));
+                                            return;
                                         }
 
                                         Varargs result = luaMember.invoke();
                                         //Log.d(TAG, "Result=" + Str.toStringOrNull(result));
                                         XReport.usage(hook, result, run, function, context);
                                     }catch (Exception ex) {
-                                        synchronized (threadGlobals) {
-                                            threadGlobals.remove(Thread.currentThread());
-                                        }
+                                        threadGlobals.remove();
 
                                         //Fix in add in
                                         //XReport.memberException(context, ex, hook, member, function, param);
@@ -249,7 +242,7 @@ public class HookCore {
                             if(DebugUtil.isDebug()) Log.d(TAG, "Deploying Member Hook! Definition:" + definition);
 
                             ModernXposedBridge.hookMethod(member, new ModernMethodHook() {
-                                private final WeakHashMap<Thread, Globals> threadGlobals = new WeakHashMap<>();
+                                private final ThreadLocal<Globals> threadGlobals = new ThreadLocal<>();
                                 @Override
                                 protected void beforeHookedMethod(MethodHookParam param)  { execute(param, "before"); }
                                 @Override
@@ -258,47 +251,43 @@ public class HookCore {
                                 private void execute(MethodHookParam param, String function) {
                                     long run = SystemClock.elapsedRealtime();
                                     try {
-                                        LuaHookWrapper luaMember;
-                                        synchronized (threadGlobals) {
-                                            Thread thread = Thread.currentThread();
-                                            if (!threadGlobals.containsKey(thread))
-                                                threadGlobals.put(thread, XHookUtil.getHookGlobals(
+                                        Globals globals = threadGlobals.get();
+                                        if (globals == null) {
+                                            globals = XHookUtil.getHookGlobals(
+                                                    context,
+                                                    hook,
+                                                    app.settings,
+                                                    app.buildPropSettings,
+                                                    app.buildPropMaps,
+                                                    app.temporaryKey,
+                                                    app.useDefault,
+                                                    app.packageName);
+                                            threadGlobals.set(globals);
+                                        }
+                                        LuaHookWrapper luaMember = LuaHookWrapper
+                                                .createMember(
                                                         context,
                                                         hook,
                                                         app.settings,
                                                         app.buildPropSettings,
                                                         app.buildPropMaps,
+                                                        compiledScript,
+                                                        function,
+                                                        param,
+                                                        globals,
                                                         app.temporaryKey,
                                                         app.useDefault,
-                                                        app.packageName));
-
-                                            Globals globals = threadGlobals.get(thread);
-                                            luaMember = LuaHookWrapper
-                                                    .createMember(
-                                                            context,
-                                                            hook,
-                                                            app.settings,
-                                                            app.buildPropSettings,
-                                                            app.buildPropMaps,
-                                                            compiledScript,
-                                                            function,
-                                                            param,
-                                                            globals,
-                                                            app.temporaryKey,
-                                                            app.useDefault,
-                                                            app.packageName);
-
-                                            if(!luaMember.isValid()) {
-                                                if(BuildConfig.DEBUG && DebugUtil.isDebug())
-                                                    Log.d(TAG, Str.fm("Lua callback is not defined [%s], function=%s", definition.getName(), function));
-                                                return;
-                                            }
+                                                        app.packageName);
+                                        if(!luaMember.isValid()) {
+                                            if(BuildConfig.DEBUG && DebugUtil.isDebug())
+                                                Log.d(TAG, Str.fm("Lua callback is not defined [%s], function=%s", definition.getName(), function));
+                                            return;
                                         }
 
                                         Varargs result = luaMember.invoke();
                                         XReport.usage(hook, result, run, function, context);
                                     }catch (Exception ex) {
-                                        synchronized (threadGlobals) { threadGlobals.remove(Thread.currentThread()); }
+                                        threadGlobals.remove();
                                         XReport.memberException(context, ex, hook, definition.member, function, param);
                                         Log.e(TAG, "Failed Invoking the Hook: " + Str.toStringOrNull(definition) + " Hook:" + hook.getObjectId() + " Error=" + ex + " Stack=" + RuntimeUtils.getStackTraceSafeString(ex));
                                     }
