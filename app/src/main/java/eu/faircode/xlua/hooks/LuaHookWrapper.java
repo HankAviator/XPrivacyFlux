@@ -39,8 +39,12 @@ public class LuaHookWrapper {
             String packageName) {
         isMemberOrMethod = true;
         this.globals = globals;
-        closure = new LuaClosure(compiledScript, globals);
-        closure.call();
+        if (globals instanceof LuaLocals) {
+            closure = ((LuaLocals) globals).prepare(compiledScript);
+        } else {
+            closure = new LuaClosure(compiledScript, globals);
+            closure.call();
+        }
         func = globals.get(function);
         args = isValid() ? new LuaValue[]{
                 CoerceJavaToLua.coerce(hook),
