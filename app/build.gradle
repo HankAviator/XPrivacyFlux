@@ -1,9 +1,5 @@
 apply plugin: 'com.android.application'
 
-//def keystorePropertiesFile = rootProject.file("keystore.properties")
-//def keystoreProperties = new Properties()
-//keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-
 android {
     namespace "eu.faircode.xlua"
     compileSdk 36
@@ -17,7 +13,7 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
     defaultConfig {
-        applicationId "eu.faircode.xlua"
+        applicationId "io.github.hankaviator.xprivacyflux"
         // libxposed API 101 targets Android 8.0+; this branch is validated for Android 14+.
         minSdk 26
         // The legacy AppCompat screens do not yet consume system-bar insets.
@@ -29,28 +25,7 @@ android {
         // The Android package version and the XPL command protocol are separate.
         // Changing versionCode must not silently change bridge compatibility.
         buildConfigField "String", "BRIDGE_VERSION", '"1.5.5"'
-        archivesBaseName = "XPL-EX-NEXT-$versionName"
-    }
-
-    signingConfigs {
-        release {
-            if (System.getenv('GITHUB_WORKSPACE') != null) {
-                storeFile file("${System.getenv('GITHUB_WORKSPACE')}/KEYSTORE.JKS")
-                storePassword System.getenv('KEYSTORE_PASSWORD')
-                keyAlias System.getenv('KEY_ALIAS')
-                keyPassword System.getenv('KEY_PASSWORD')
-            }
-        }
-
-        // Keys from release are being used anyway but whatever
-        debug {
-            if (System.getenv('GITHUB_WORKSPACE') != null) {
-                storeFile file("${System.getenv('GITHUB_WORKSPACE')}/KEYSTORE.JKS")
-                storePassword System.getenv('KEYSTORE_PASSWORD')
-                keyAlias System.getenv('KEY_ALIAS')
-                keyPassword System.getenv('KEY_PASSWORD')
-            }
-        }
+        archivesBaseName = "XPrivacyFlux-$versionName"
     }
 
     lint {
@@ -73,9 +48,6 @@ android {
             // release must preserve the same hook behavior as the working debug APK.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (signingConfigs.release.storeFile) {
-                signingConfig signingConfigs.release
-            }
         }
 
         debug {
@@ -83,9 +55,6 @@ android {
             shrinkResources false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (signingConfigs.release.storeFile) {
-                signingConfig signingConfigs.release
-            }
         }
     }
 

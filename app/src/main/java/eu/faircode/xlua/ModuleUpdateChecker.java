@@ -24,8 +24,8 @@ import java.util.concurrent.Executors;
 /** Checks the project's latest GitHub release and offers the newer module APK. */
 public final class ModuleUpdateChecker {
     static final String LATEST_RELEASE_API =
-            "https://api.github.com/repos/Mobilelegends74/XPL-EX/releases/latest";
-    private static final String TAG = "XPL-EX.Update";
+            "https://api.github.com/repos/HankAviator/XPrivacyFlux/releases/latest";
+    private static final String TAG = "XPrivacyFlux.Update";
     private static final String PREF_LAST_CHECK = "module_update_last_check";
     private static final long CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
@@ -56,7 +56,7 @@ public final class ModuleUpdateChecker {
         connection.setConnectTimeout(8000);
         connection.setReadTimeout(8000);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
-        connection.setRequestProperty("User-Agent", "XPL-EX-NEXT/" + BuildConfig.VERSION_NAME);
+        connection.setRequestProperty("User-Agent", "XPrivacyFlux/" + BuildConfig.VERSION_NAME);
         try {
             if(connection.getResponseCode() != HttpURLConnection.HTTP_OK)
                 return null;
@@ -76,10 +76,10 @@ public final class ModuleUpdateChecker {
     static RemoteRelease parseRelease(String json) throws Exception {
         JSONObject object = new JSONObject(json);
         String tag = object.optString("tag_name", "");
-        if(!tag.startsWith("XPL-EX-NEXT-v"))
+        if(!tag.startsWith("v"))
             return null;
 
-        String version = tag.substring("XPL-EX-NEXT-v".length());
+        String version = tag.substring(1);
         String updateUrl = object.optString("html_url", "");
         JSONArray assets = object.optJSONArray("assets");
         if(assets != null) {

@@ -18,11 +18,11 @@ public class ModuleUpdateCheckerTest {
     @Test
     public void selectsApkFromProjectRelease() throws Exception {
         ModuleUpdateChecker.RemoteRelease release = ModuleUpdateChecker.parseRelease(
-                "{\"tag_name\":\"XPL-EX-NEXT-v1.6.1\"," +
+                "{\"tag_name\":\"v1.6.1\"," +
                         "\"html_url\":\"https://github.com/release\"," +
                         "\"assets\":[{\"name\":\"checksum.sha256\"," +
                         "\"browser_download_url\":\"https://github.com/checksum\"}," +
-                        "{\"name\":\"XPL-EX-NEXT-1.6.1.apk\"," +
+                        "{\"name\":\"XPrivacyFlux-1.6.1.apk\"," +
                         "\"browser_download_url\":\"https://github.com/module.apk\"}]}"
         );
 

@@ -46,7 +46,7 @@ public class XSecurity {
     }
 
 
-    public static Uri getURI() { return XposedUtil.isVirtualXposed() ? Uri.parse("content://eu.faircode.xlua.vxp/") : Settings.System.CONTENT_URI; }
+    public static Uri getURI() { return XposedUtil.isVirtualXposed() ? Uri.parse("content://" + BuildConfig.APPLICATION_ID + ".vxp/") : Settings.System.CONTENT_URI; }
     public static String getProFingerPrint(Context context) {
         try {
             return XUtil.getSha1FingerprintString(context, XCommandBridgeStatic.PRO_PACKAGE);

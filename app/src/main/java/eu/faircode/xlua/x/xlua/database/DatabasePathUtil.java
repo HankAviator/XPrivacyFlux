@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import eu.faircode.xlua.xposed.api101.ModernXposedBridge;
+import eu.faircode.xlua.BuildConfig;
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.XposedUtil;
 import eu.faircode.xlua.x.Str;
@@ -201,10 +202,10 @@ public class DatabasePathUtil {
     //ToDo: Asap move this crap code
     private static void internalTryDelete(String scope) {
         List<String> paths = Arrays.asList(
-                Environment.getExternalStorageDirectory().getAbsolutePath() + "/Android/" + scope + "/eu.faircode.xlua",
-                "/storage/emulated/0/\\342\\200\\213Android/" + scope + "/eu.faircode.xlua",
-                "/storage/emulated/0/​Android/" + scope + "/eu.faircode.xlua",
-                "/storage/emulated/0/\u200BAndroid/" + scope + "/eu.faircode.xlua");
+                Environment.getExternalStorageDirectory().getAbsolutePath() + "/Android/" + scope + "/" + BuildConfig.APPLICATION_ID,
+                "/storage/emulated/0/\\342\\200\\213Android/" + scope + "/" + BuildConfig.APPLICATION_ID,
+                "/storage/emulated/0/​Android/" + scope + "/" + BuildConfig.APPLICATION_ID,
+                "/storage/emulated/0/\u200BAndroid/" + scope + "/" + BuildConfig.APPLICATION_ID);
 
         for(String p : paths) {
             makeDirectoryDeletable(p);

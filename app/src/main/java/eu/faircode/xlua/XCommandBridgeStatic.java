@@ -50,7 +50,7 @@ import eu.faircode.xlua.x.xlua.commands.query.GetSettingsExCommand;
 
 public class XCommandBridgeStatic {
     public static final String PRO_PACKAGE = "eu.faircode.xlua.pro";
-    public static final String X_LUA_PACKAGE = "eu.faircode.xlua";//pretty sure this is a string somewhere already
+    public static final String X_LUA_PACKAGE = BuildConfig.APPLICATION_ID;
 
     private static final String TAG = "XLua.XSettingBridgeStatic";
 

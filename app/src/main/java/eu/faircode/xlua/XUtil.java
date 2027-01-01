@@ -62,7 +62,7 @@ public class XUtil {
             return ai.publicSourceDir;
         }catch (Throwable ex) {
             Log.e(TAG, Log.getStackTraceString(ex));
-            return "eu.faircode.xlua";//Add in
+            return BuildConfig.APPLICATION_ID;
         }
     }
 
