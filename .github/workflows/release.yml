@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish a GitHub release for the tested master commit
+        description: Publish to GitHub and LSPosed (unchecked runs preflight only)
         type: boolean
         default: false
 
@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       version: ${{ steps.verify.outputs.version }}
+      code: ${{ steps.verify.outputs.code }}
       artifact: ${{ steps.verify.outputs.artifact }}
     env:
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -84,6 +85,9 @@ jobs:
           grep -F "package: name='io.github.hankaviator.xprivacyflux'" badging.txt
           version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" badging.txt)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          code=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" badging.txt)
+          [[ "$code" =~ ^[1-9][0-9]*$ ]]
+          echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "artifact=XPrivacyFlux-$version-${SOURCE_SHA:0:8}-signed" >> "$GITHUB_OUTPUT"
           mkdir dist
@@ -97,8 +101,11 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
     needs: sign
+    environment: release
+    concurrency: publish-xprivacyflux
+    timeout-minutes: 10
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -106,10 +113,82 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.sign.outputs.artifact }}
-      - name: Publish verified APK
+      - name: Check both destinations and publish only when requested
         env:
           GH_TOKEN: ${{ github.token }}
+          LSPOSED_TOKEN: ${{ secrets.LSPOSED_TOKEN }}
           VERSION: ${{ needs.sign.outputs.version }}
+          CODE: ${{ needs.sign.outputs.code }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "v$VERSION" --generate-notes ./*.apk ./*.apk.sha256
+          # Run only from a manual release on master.
+          set -euo pipefail
+
+          listing=Xposed-Modules-Repo/io.github.hankaviator.xprivacyflux
+          if [[ -z "$LSPOSED_TOKEN" && "$PUBLISH" != true ]]; then
+            echo "::warning::Signed only. Set LSPOSED_TOKEN in the release environment for preflight and publishing."
+            exit 0
+          fi
+          : "${LSPOSED_TOKEN:?Set LSPOSED_TOKEN in the release environment}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$CODE" =~ ^[1-9][0-9]*$ ]]
+          apk="XPrivacyFlux-$VERSION.apk"
+          sha256sum --check --strict "$apk.sha256"
+          digest="sha256:$(sha256sum "$apk" | cut -d' ' -f1)"
+
+          # Keep the cross-repository credential out of source repository commands.
+          listing_token=$LSPOSED_TOKEN
+          unset LSPOSED_TOKEN
+          github() {
+            local repo=$1
+            shift
+            if [[ "$repo" == "$listing" ]]; then
+              GH_TOKEN=$listing_token gh "$@"
+            else
+              gh "$@"
+            fi
+          }
+
+          # Preflight both destinations. A retry may reuse an identical published asset.
+          inspect() {
+            local repo=$1 tag=$2 releases
+            if [[ "$repo" == "$listing" ]]; then
+              github "$repo" api "repos/$repo" | jq -e '.permissions.push and (.archived | not)' >/dev/null
+            fi
+            releases=$(github "$repo" api --paginate "repos/$repo/releases?per_page=100" --slurp |
+              jq --arg tag "$tag" 'add // [] | map(select(.tag_name == $tag))')
+            if [[ "$releases" == '[]' ]]; then
+              echo missing
+            elif jq -e --arg apk "$apk" --arg digest "$digest" '
+              length == 1 and (.[0] | (.draft or .prerelease | not) and
+                any(.assets[]; .name == $apk and .state == "uploaded" and .digest == $digest))' <<< "$releases" >/dev/null; then
+              echo published
+            else
+              echo "::error::$repo $tag already exists with a different APK or incomplete release. Check it before retrying." >&2
+              return 1
+            fi
+          }
+
+          source_tag="v$VERSION"
+          listing_tag="$CODE-$VERSION"
+          source_state=$(inspect "$GITHUB_REPOSITORY" "$source_tag")
+          listing_state=$(inspect "$listing" "$listing_tag")
+          echo "$GITHUB_REPOSITORY $source_tag ($source_state), $listing $listing_tag ($listing_state)"
+          [[ "$PUBLISH" == true ]] || exit 0
+
+          if [[ "$source_state" == missing ]]; then
+            gh release create "$source_tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "$VERSION" --generate-notes "$apk" "$apk.sha256"
+          fi
+          if [[ "$listing_state" == missing ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$source_tag" --jq '.body // ""' > notes.md
+            github "$listing" release create "$listing_tag" --repo "$listing" --title "$VERSION" \
+              --notes-file notes.md "$apk"
+          fi
+          for repo in "$GITHUB_REPOSITORY" "$listing"; do
+            tag=$source_tag
+            if [[ "$repo" == "$listing" ]]; then tag=$listing_tag; fi
+            github "$repo" api "repos/$repo/releases/tags/$tag" |
+              jq -e --arg apk "$apk" --arg digest "$digest" '
+                any(.assets[]; .name == $apk and .digest == $digest) and (.draft | not)' >/dev/null
+            echo "Verified https://github.com/$repo/releases/tag/$tag"
+          done
