@@ -129,7 +129,7 @@ public class FragmentMain extends Fragment implements ILoader {
 
         // Initialize app list
         RecyclerView rvApplication = main.findViewById(R.id.rvApplication);
-        //new FastScrollerBuilder(rvApplication).useMd2Style().build();
+        ((ActivityMain) requireActivity()).bindAppFilterBar(rvApplication);
 
         // The RecyclerView itself never changes size while rows expand/collapse.
         // Keeping its dimensions fixed avoids a full parent measure during flings.

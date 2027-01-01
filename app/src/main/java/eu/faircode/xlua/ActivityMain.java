@@ -27,7 +27,6 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
 import android.preference.PreferenceManager;
 import android.text.Html;
 import android.text.TextUtils;
@@ -39,7 +38,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.MotionEvent;
 import android.view.WindowInsets;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -117,8 +115,8 @@ public class ActivityMain extends ActivityBase {
     public static final PrefManager manager = PrefManager.create(null, PrefManager.SETTINGS_MAIN);
 
     private final XBackup backup = new XBackup();
-    private final Handler navigationHandler = new Handler();
-    private Runnable hideNavigation;
+    private boolean hideFiltersOnScroll;
+    private boolean filtersVisible = true;
     private boolean filterPanelExpanded = true;
 
     @Override
@@ -329,6 +327,10 @@ public class ActivityMain extends ActivityBase {
     @Override
     protected void onResume() {
         super.onResume();
+        hideFiltersOnScroll = PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean("fab_hide_on_scroll", true)
+                && !getSystemService(android.view.accessibility.AccessibilityManager.class).isTouchExplorationEnabled();
+        if (!hideFiltersOnScroll) setFiltersVisible(true);
         int accent = barAccent();
         for (int id : new int[]{R.id.filter_user, R.id.filter_all, R.id.filter_hook, R.id.filter_system}) {
             View button = findViewById(id);
@@ -368,37 +370,6 @@ public class ActivityMain extends ActivityBase {
             fragmentMain.setShow(value);
             fragmentMain.loadData();
             updateFilterSelection(id, buttons);
-            showNavigation(true);
-            });
-        }
-        // Keep the last list item above the floating navigation bar.
-        View content = findViewById(R.id.content_frame);
-        if (content != null) {
-            content.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN
-                        || event.getActionMasked() == MotionEvent.ACTION_MOVE
-                        || event.getActionMasked() == MotionEvent.ACTION_UP
-                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL)
-                    showNavigation(event.getActionMasked() != MotionEvent.ACTION_UP
-                            && event.getActionMasked() != MotionEvent.ACTION_CANCEL);
-                return false;
-            });
-            content.post(() -> {
-                RecyclerView list = findRecyclerView(content);
-                if (list != null) {
-                    int bottom = Math.round(76 * getResources().getDisplayMetrics().density);
-                    list.setClipToPadding(false);
-                    list.setPadding(list.getPaddingLeft(), list.getPaddingTop(),
-                            list.getPaddingRight(), bottom);
-                    list.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                    @Override public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int state) {
-                        if (state == RecyclerView.SCROLL_STATE_DRAGGING)
-                            showNavigation(true);
-                        else if (state == RecyclerView.SCROLL_STATE_IDLE)
-                            showNavigation(false);
-                    }
-                    });
-                }
             });
         }
         View barView = findViewById(R.id.bottom_app_filter);
@@ -418,18 +389,21 @@ public class ActivityMain extends ActivityBase {
             barView.post(() -> centerNavigation(barView));
             barView.requestApplyInsets();
         }
-        showNavigation(false);
     }
 
-    private RecyclerView findRecyclerView(View view) {
-        if (view instanceof RecyclerView) return (RecyclerView) view;
-        if (!(view instanceof ViewGroup)) return null;
-        ViewGroup group = (ViewGroup) view;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            RecyclerView result = findRecyclerView(group.getChildAt(i));
-            if (result != null) return result;
-        }
-        return null;
+    void bindAppFilterBar(RecyclerView list) {
+        setFiltersVisible(true);
+        list.setClipToPadding(false);
+        list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(),
+                Math.round(76 * getResources().getDisplayMetrics().density));
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                if (!hideFiltersOnScroll) return;
+                if (dy != 0) setFiltersVisible(dy < 0);
+                else if (!view.canScrollVertically(-1)) setFiltersVisible(true);
+            }
+        });
     }
 
     /** Centers the measured capsule against the full overlay parent, independent of OEM CoordinatorLayout gravity. */
@@ -440,20 +414,18 @@ public class ActivityMain extends ActivityBase {
         bar.setX(Math.round((parent.getWidth() - bar.getWidth()) / 2f));
     }
 
-    private void showNavigation(boolean interacting) {
+    private void setFiltersVisible(boolean visible) {
+        if (filtersVisible == visible) return;
+        filtersVisible = visible;
         View bar = findViewById(R.id.bottom_app_filter);
-        if (bar == null) return;
-        if (hideNavigation != null) navigationHandler.removeCallbacks(hideNavigation);
-        bar.setVisibility(View.VISIBLE);
         bar.animate().withEndAction(null).cancel();
-        if (bar.getAlpha() < 1f) {
-            bar.setTranslationY(Math.round(24 * getResources().getDisplayMetrics().density));
-            bar.animate().alpha(1f).translationY(0f).setDuration(220).start();
-        } else bar.setAlpha(1f);
-        hideNavigation = () -> bar.animate().alpha(0f)
-                .translationY(Math.round(24 * getResources().getDisplayMetrics().density))
-                .setDuration(200).withEndAction(() -> bar.setVisibility(View.GONE)).start();
-        if (!interacting) navigationHandler.postDelayed(hideNavigation, 3000L);
+        bar.setVisibility(View.VISIBLE);
+        int distance = bar.getHeight() + ((ViewGroup.MarginLayoutParams) bar.getLayoutParams()).bottomMargin;
+        bar.animate().translationY(visible ? 0 : distance)
+                .setDuration(visible ? 225 : 175)
+                .withEndAction(() -> {
+                    if (!filtersVisible) bar.setVisibility(View.INVISIBLE);
+                }).start();
     }
 
     private void updateFilterSelection(int selected, int[] buttons) {
@@ -634,7 +606,6 @@ public class ActivityMain extends ActivityBase {
 
     @Override
     protected void onDestroy() {
-        navigationHandler.removeCallbacksAndMessages(null);
         View bar = findViewById(R.id.bottom_app_filter);
         if (bar != null) bar.animate().withEndAction(null).cancel();
         super.onDestroy();
