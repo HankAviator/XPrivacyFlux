@@ -336,12 +336,7 @@ public class ActivityMain extends ActivityBase {
         updateFilterSelection(selected, buttons);
         for (int buttonId : buttons) {
             View button = findViewById(buttonId);
-            button.setOnLongClickListener(v -> {
-                int duration = PreferenceManager.getDefaultSharedPreferences(this)
-                        .getInt("snackbar_duration_ms", 2750);
-                Snackbar.make(v, v.getContentDescription(), duration).setAnchorView(bar).show();
-                return true;
-            });
+            button.setTooltipText(button.getContentDescription());
             button.setOnClickListener(v -> {
             if (fragmentMain == null) return;
             int id = v.getId();
