@@ -326,6 +326,16 @@ public class ActivityMain extends ActivityBase {
         ModuleUpdateChecker.check(this);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        int accent = barAccent();
+        for (int id : new int[]{R.id.filter_user, R.id.filter_all, R.id.filter_hook, R.id.filter_system}) {
+            View button = findViewById(id);
+            button.getBackground().mutate().setTint(accent);
+        }
+    }
+
     private void setupAppFilterBar() {
         View bar = findViewById(R.id.bottom_app_filter);
         bar.setVisibility(View.VISIBLE);

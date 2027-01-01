@@ -127,7 +127,8 @@ public class AdvancedSettingsActivity extends ActivityBase {
         monet.setChecked(GetSettingExCommand.isMonetEnabled(this));
         updatePrimaryColorPreview();
         MaterialCardView colorPreview = settingsView.findViewById(R.id.monet_color_preview);
-        colorPreview.setOnClickListener(view -> showColorPicker());
+        if (!usesDynamicAccent())
+            colorPreview.setOnClickListener(view -> showColorPicker());
         monet.setOnCheckedChangeListener((button, checked) -> {
             preferences.edit().putBoolean("monet_enabled", checked).apply();
             restartForVisualChange();
@@ -175,18 +176,11 @@ public class AdvancedSettingsActivity extends ActivityBase {
     }
 
     private void updatePrimaryColorPreview() {
-        int color = getColorFromAttribute(com.google.android.material.R.attr.colorPrimary);
-        String custom = preferences.getString("custom_theme_color", "");
-        if (isValidHexColor(custom)) color = Color.parseColor(custom);
+        int color = barAccent();
         TextView value = settingsView.findViewById(R.id.tv_monet_color_hex);
         value.setText(String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF));
         MaterialCardView preview = settingsView.findViewById(R.id.monet_color_preview);
         preview.setCardBackgroundColor(color);
-    }
-
-    private int getColorFromAttribute(int attribute) {
-        android.util.TypedValue value = new android.util.TypedValue();
-        return getTheme().resolveAttribute(attribute, value, true) ? value.data : Color.DKGRAY;
     }
 
     private void bindSimpleSwitches() {

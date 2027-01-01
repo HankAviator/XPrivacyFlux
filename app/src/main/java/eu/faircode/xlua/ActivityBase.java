@@ -141,25 +141,34 @@ public class ActivityBase extends AppCompatActivity {
             recreate();
     }
 
-    private void applyUserAccent() {
+    protected boolean usesDynamicAccent() {
+        return monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+    }
+
+    protected int barAccent() {
+        // Toolbars and status icons use white foregrounds in both themes.
+        if (monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            return getColor(android.R.color.system_accent1_700);
         String hex = preferences().getString("custom_theme_color", "");
-        if (hex == null || !hex.matches("#[0-9a-fA-F]{6}")) return;
-        try {
-            int color = Color.parseColor(hex);
-            int[] ids = {R.id.toolbar, R.id.toolbar_advanced, R.id.toolbar_settings,
-                    R.id.toolbar_hooks, R.id.toolbar_config, R.id.toolbar_cpu,
-                    R.id.toolbar_database, R.id.toolbar_help, R.id.app_bar_layout,
-                    R.id.app_bar_layout_advanced, R.id.app_bar_layout_settings,
-                    R.id.app_bar_layout_hooks, R.id.app_bar_layout_config,
-                    R.id.app_bar_layout_cpu, R.id.app_bar_layout_database,
-                    R.id.app_bar_layout_help};
-            for (int id : ids) {
-                View view = findViewById(id);
-                if (view != null) view.setBackgroundColor(color);
-            }
-            getWindow().setStatusBarColor(color);
-        } catch (IllegalArgumentException ignored) {
+        return hex != null && hex.matches("#[0-9a-fA-F]{6}")
+                ? Color.parseColor(hex) : getColor(R.color.dashboard_primary_dark);
+    }
+
+    private void applyUserAccent() {
+        if (!useCustomToolbar() && !useAdvancedSettingsTheme()) return;
+        int color = barAccent();
+        int[] ids = {R.id.toolbar, R.id.toolbar_advanced, R.id.toolbar_settings,
+                R.id.toolbar_hooks, R.id.toolbar_config, R.id.toolbar_cpu,
+                R.id.toolbar_database, R.id.toolbar_help, R.id.app_bar_layout,
+                R.id.app_bar_layout_advanced, R.id.app_bar_layout_settings,
+                R.id.app_bar_layout_hooks, R.id.app_bar_layout_config,
+                R.id.app_bar_layout_cpu, R.id.app_bar_layout_database,
+                R.id.app_bar_layout_help, R.id.drawer_header_spacer};
+        for (int id : ids) {
+            View view = findViewById(id);
+            if (view != null) view.setBackgroundColor(color);
         }
+        getWindow().setStatusBarColor(color);
     }
 
     public void forceEdgeToEdgeUpdate() {
