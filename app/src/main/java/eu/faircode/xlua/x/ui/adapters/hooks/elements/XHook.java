@@ -43,6 +43,55 @@ public class XHook extends XHookBase implements IDiffFace {
             IPCQueryFilterContainer.GROUP_NAME,
             ShellFilterContainer.GROUP_NAME);
 
+    private transient volatile PackagePatternCache packagePatternCache;
+
+    private static final class PackagePatternCache {
+        final List<String> targetSources;
+        final List<String> excludeSources;
+        final Pattern[] targets;
+        final Pattern[] excludes;
+
+        PackagePatternCache(List<String> targetSources, List<String> excludeSources) {
+            this.targetSources = new ArrayList<>(targetSources);
+            this.excludeSources = new ArrayList<>(excludeSources);
+            this.targets = compile(this.targetSources);
+            this.excludes = compile(this.excludeSources);
+        }
+
+        private static Pattern[] compile(List<String> sources) {
+            Pattern[] patterns = new Pattern[sources.size()];
+            for (int i = 0; i < sources.size(); i++)
+                patterns[i] = Pattern.compile(sources.get(i));
+            return patterns;
+        }
+
+        boolean matchesTarget(String packageName) { return matches(targets, packageName); }
+        boolean matchesExclude(String packageName) { return matches(excludes, packageName); }
+
+        private static boolean matches(Pattern[] patterns, String packageName) {
+            for (Pattern pattern : patterns)
+                if (pattern.matcher(packageName).matches())
+                    return true;
+            return false;
+        }
+    }
+
+    private PackagePatternCache getPackagePatternCache() {
+        PackagePatternCache cached = packagePatternCache;
+        if (cached == null || !cached.targetSources.equals(targetPackages)
+                || !cached.excludeSources.equals(excludePackages)) {
+            synchronized (this) {
+                cached = packagePatternCache;
+                if (cached == null || !cached.targetSources.equals(targetPackages)
+                        || !cached.excludeSources.equals(excludePackages)) {
+                    cached = new PackagePatternCache(targetPackages, excludePackages);
+                    packagePatternCache = cached;
+                }
+            }
+        }
+        return cached;
+    }
+
     public static XHook fromId(String id) { XHook hook = new XHook(); hook.internalId = id; return hook; }
 
     public static XHook copy(XHook from) { return new XHook(from); }
@@ -106,13 +155,12 @@ public class XHook extends XHookBase implements IDiffFace {
         if(Build.VERSION.SDK_INT < this.minSdk || Build.VERSION.SDK_INT > this.maxSdk)
             return false;
 
-        if(!Str.isEmpty(packageName)) {
-            for(String target : this.targetPackages)
-                if(Pattern.matches(target, packageName))
-                    return true;
-            for(String exclude : this.excludePackages)
-                if(Pattern.matches(exclude, packageName))
-                    return false;
+        if(!Str.isEmpty(packageName) && (!targetPackages.isEmpty() || !excludePackages.isEmpty())) {
+            PackagePatternCache patterns = getPackagePatternCache();
+            if (patterns.matchesTarget(packageName))
+                return true;
+            if (patterns.matchesExclude(packageName))
+                return false;
         }
 
         return true;
