@@ -32,7 +32,6 @@ import android.os.Process;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -80,6 +79,8 @@ import eu.faircode.xlua.x.data.utils.TryRun;
 import eu.faircode.xlua.x.ui.activities.SettingsExActivity;
 import eu.faircode.xlua.x.ui.adapters.hooks.elements.XHook;
 import eu.faircode.xlua.x.ui.core.UserClientAppContext;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.signature.ObjectKey;
 import eu.faircode.xlua.x.ui.dialogs.ConfirmDialog;
 import eu.faircode.xlua.x.xlua.LibUtil;
 import eu.faircode.xlua.x.xlua.commands.call.AssignHooksCommand;
@@ -95,7 +96,7 @@ import eu.faircode.xlua.x.xlua.hook.IAssignListener;
 public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> implements Filterable {
     private static final String TAG = LibUtil.generateTag(AdapterApp.class);
 
-    private int iconSize;
+    private ObjectKey iconGeneration;
     private Filter appFilter;
     private android.content.pm.PackageManager packageManager;
     private final Map<String, String[]> permissionCache = new java.util.concurrent.ConcurrentHashMap<>();
@@ -131,7 +132,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         final AppCompatCheckBox cbAssigned, cbForceStop;
         final RecyclerView rvGroup;
         final Group grpExpanded;
-        final AdapterGroup adapter;
+        AdapterGroup adapter;
 
         ViewHolder(View itemView) {
             super(itemView);
@@ -156,16 +157,6 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
             //ivProfile = itemView.findViewById(R.id.ivGroupProfile);
 
             rvGroup = itemView.findViewById(R.id.rvGroup);
-            rvGroup.setHasFixedSize(false);
-            rvGroup.setItemAnimator(null);
-            rvGroup.setItemViewCacheSize(4);
-            rvGroup.setNestedScrollingEnabled(false);
-            LinearLayoutManager llm = new LinearLayoutManager(itemView.getContext());
-            llm.setInitialPrefetchItemCount(4);
-            rvGroup.setLayoutManager(llm);
-            adapter = new AdapterGroup(fragmentLoader);
-            rvGroup.setAdapter(adapter);
-            rvGroup.addItemDecoration(GroupHelper.createGroupDivider(itemView.getContext()));
             grpExpanded = itemView.findViewById(R.id.grpExpanded);
 
             //fragmentLoader.
@@ -466,6 +457,46 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
             ivExpander.setImageLevel(isExpanded ? 1 : 0);
             ivExpander.setVisibility(group == null ? View.VISIBLE : View.INVISIBLE);
             grpExpanded.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
+            if (isExpanded) {
+                bindGroups(app);
+            } else if (rvGroup.getAdapter() != null) {
+                // A recycled collapsed row must not prefetch the previous app's groups.
+                rvGroup.setAdapter(null);
+            }
+        }
+
+        // Group construction reads settings and sorts hundreds of hooks. Do it only
+        // for visible details, both on direct expansion and when rebinding an open row.
+        private void bindGroups(AppXpPacket app) {
+            if (adapter == null) {
+                rvGroup.setHasFixedSize(false);
+                rvGroup.setItemAnimator(null);
+                rvGroup.setItemViewCacheSize(4);
+                rvGroup.setNestedScrollingEnabled(false);
+                LinearLayoutManager llm = new LinearLayoutManager(itemView.getContext());
+                llm.setInitialPrefetchItemCount(4);
+                rvGroup.setLayoutManager(llm);
+                adapter = new AdapterGroup(fragmentLoader);
+                rvGroup.addItemDecoration(GroupHelper.createGroupDivider(itemView.getContext()));
+            }
+            List<XHook> selectedHooks = new ArrayList<>();
+            List<XHook> universalGamingSpoofHooks = new ArrayList<>();
+            for (XHook hook : hooks) {
+                boolean isActive = hook.isAvailable(app.packageName, collection);
+                if (isActive)
+                    selectedHooks.add(hook);
+
+                // Keep required profile-backed hardware in the virtual group's expected
+                // hook count even before its opt-in collection has been activated. This
+                // prevents an old partial assignment from looking complete after upgrade.
+                if (isActive || (UniversalGamingSpoof.requiresCollectionActivation(hook.collection)
+                        && hook.isAvailable(app.packageName, null, false, true)))
+                    universalGamingSpoofHooks.add(hook);
+            }
+
+            adapter.set(app, selectedHooks, universalGamingSpoofHooks, itemView.getContext());
+            if (rvGroup.getAdapter() == null)
+                rvGroup.setAdapter(adapter);
         }
     }
 
@@ -524,10 +555,6 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
     }
     AdapterApp(Context context) {
         packageManager = context.getPackageManager();
-        TypedValue typedValue = new TypedValue();
-        context.getTheme().resolveAttribute(android.R.attr.listPreferredItemHeight, typedValue, true);
-        int height = TypedValue.complexToDimensionPixelSize(typedValue.data, context.getResources().getDisplayMetrics());
-        iconSize = Math.round(height * context.getResources().getDisplayMetrics().density + 0.5f);
         setHasStableIds(true);
     }
 
@@ -539,6 +566,8 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
 
     void set(List<String> collection, List<XHook> hooks, List<AppXpPacket> apps) {
         permissionCache.clear();
+        // Refresh resource IDs after package updates, but reuse icons across scrolls.
+        iconGeneration = new ObjectKey(java.util.UUID.randomUUID());
         this.dataChanged |= (this.hooks.size() != hooks.size());
         for (int i = 0; i < this.hooks.size() && !this.dataChanged; i++) {
             XHook hook = this.hooks.get(i);
@@ -945,11 +974,19 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         Resources resources = holder.itemView.getContext().getResources();
 
         // App icon
-        if (app.icon <= 0)
+        if (app.icon <= 0) {
+            GlideApp.with(holder.ivIcon).clear(holder.ivIcon);
             holder.ivIcon.setImageResource(android.R.drawable.sym_def_app_icon);
-        else
-            UserClientAppContext.attachIcon(holder.itemView.getContext(), iconSize, holder.ivIcon, app.packageName, app.icon);
-
+        } else {
+            // The layout already resolves the icon size in pixels. Do not scale it twice.
+            int size = holder.ivIcon.getLayoutParams().width;
+            GlideApp.with(holder.ivIcon)
+                    .load(UserClientAppContext.getIconUriFromAndroidResource(app.packageName, app.icon))
+                    .signature(iconGeneration)
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .override(size, size)
+                    .into(holder.ivIcon);
+        }
 
         // App info
         holder.itemView.setBackgroundColor(app.system
@@ -961,39 +998,26 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         holder.tvPackage.setText(app.packageName);
         holder.ivPersistent.setVisibility(app.persistent ? View.VISIBLE : View.GONE);
 
-        List<XHook> selectedHooks = new ArrayList<>();
-        List<XHook> universalGamingSpoofHooks = new ArrayList<>();
-        for (XHook hook : hooks) {
-            boolean isActive = hook.isAvailable(app.packageName, collection);
-            if (isActive && (group == null || group.equals(hook.group)))
-                selectedHooks.add(hook);
-
-            // Keep required profile-backed hardware in the virtual group's expected
-            // hook count even before its opt-in collection has been activated. This
-            // prevents an old partial assignment from looking complete after upgrade.
-            if (isActive || (UniversalGamingSpoof.requiresCollectionActivation(hook.collection)
-                    && hook.isAvailable(app.packageName, null, false, true)))
-                universalGamingSpoofHooks.add(hook);
-        }
-
         // Assignment info
-        holder.cbAssigned.setChecked(!app.getAssignments(group).isEmpty());
+        int assigned = app.getAssignments(group).size();
+        int available = 0;
+        // An empty row is always unchecked. Only assigned rows need a completeness check.
+        if (assigned > 0) {
+            for (XHook hook : hooks) {
+                if ((group == null || group.equals(hook.group)) && hook.isAvailable(app.packageName, collection))
+                    available++;
+            }
+        }
+        holder.cbAssigned.setChecked(assigned > 0);
         holder.cbAssigned.setButtonTintList(ColorStateList.valueOf(resources.getColor(
-                !selectedHooks.isEmpty() && app.getAssignments(group).size() == selectedHooks.size()
+                assigned > 0 && assigned == available
                         ? R.color.colorAccent
                         : android.R.color.darker_gray, null)));
 
         holder.tvAndroid.setVisibility("android".equals(app.packageName) ? View.VISIBLE : View.GONE);
         holder.cbForceStop.setChecked(app.forceStop);
         holder.cbForceStop.setEnabled(!app.persistent);
-        holder.adapter.set(
-                app,
-                selectedHooks,
-                universalGamingSpoofHooks,
-                holder.itemView.getContext(),
-                () -> {
-            holder.updateExpand();
-            holder.wire();
-        });
+        holder.updateExpand();
+        holder.wire();
     }
 }

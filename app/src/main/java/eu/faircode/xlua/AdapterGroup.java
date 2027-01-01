@@ -74,10 +74,6 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
     private List<LuaHooksGroup> groups = new ArrayList<>();
     private ILoader fragmentLoader;
 
-    public static interface IFinished {
-        void onFinish();
-    }
-
     @Override
     public String getDividerID(int position) { return groups.get(position).groupId; }
 
@@ -212,9 +208,9 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
             AppXpPacket app,
             List<XHook> hooks,
             List<XHook> universalHooks,
-            Context context,
-            IFinished onFinished) {
+            Context context) {
         this.app = app;
+        groups = Collections.emptyList();
         TryRun.silent(() -> {
             Map<String, LuaHooksGroup> map = new HashMap<>();
             LuaHooksGroup universalGamingSpoof = new LuaHooksGroup();
@@ -312,14 +308,8 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
                 return collator.compare(group1.groupId, group2.groupId);
             });
 
-            TryRun.onMain(() -> {
-                notifyDataSetChanged();//Invoke to Update the UI
-                //Invoke parent
-                if(onFinished != null) {
-                    onFinished.onFinish();
-                }
-            });
         });
+        notifyDataSetChanged();
     }
 
     @Override
@@ -344,8 +334,9 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
         holder.ivInstalled.setVisibility(group.hasInstalled() ? View.VISIBLE : View.GONE);
         holder.ivInstalled.setAlpha(group.allInstalled() ? 1.0f : 0.5f);
         holder.tvUsed.setVisibility(group.lastUsed() < 0 ? View.GONE : View.VISIBLE);
-        holder.tvUsed.setText(DateUtils.formatDateTime(context, group.lastUsed(),
-                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL));
+        if (group.lastUsed() >= 0)
+            holder.tvUsed.setText(DateUtils.formatDateTime(context, group.lastUsed(),
+                    DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL));
 
 
         holder.tvGroup.setText(group.getCleanTitle());

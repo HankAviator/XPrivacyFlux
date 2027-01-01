@@ -384,12 +384,10 @@ public class TextDividerItemDecoration extends RecyclerView.ItemDecoration {
                 float totalSpaceHalf = getTotalFreeSpace() / 2;
                 float half = lineThickness / 2.0f;
                 float lineYCalculation = 0;
-                int itemOffset = 0;
 
                 if(dividerAfterItem) {
                     //We insert DIVIDERs AFTER elements
                     int bottomOffset = child.getBottom();
-                    itemOffset = bottomOffset;
 
                     lineYCalculation = bottomOffset + totalSpaceHalf;     //
                     //someNumber = someNumber / 2;                    //Divide MOST Down Offset by 2 (half) (center)
@@ -398,7 +396,6 @@ public class TextDividerItemDecoration extends RecyclerView.ItemDecoration {
                 }else {
                     //We insert DIVIDERs BEFORE elements
                     int topOffset = child.getTop();
-                    itemOffset = topOffset;
                     lineYCalculation = topOffset - totalSpaceHalf;        //
                     //someNumber = someNumber / 2;                    //Divide MOST UP by 2 (half) (center)
                     lineYCalculation = lineYCalculation + dividerTopPadding;           //Add Top Padding from CENTER (push center line down)
@@ -417,7 +414,6 @@ public class TextDividerItemDecoration extends RecyclerView.ItemDecoration {
                 float topStart = lineY - half;                  //Sub HALF of Thickness of Line from Custom Center (pushing up)
                 float botStart = lineY + half;                  //Add HALF of Thickness of Line from Custom Center (pushing down)
 
-                Log.i(TAG, "total space=" + totalSpace + " half=" + half + " line y calculation=" + lineYCalculation + " topStart=" + topStart + " botStart=" + botStart + " item offset=" + itemOffset + " lineY=" + lineY);
 
                 RectF barRect = new RectF(
                         leftBarToStartParentPadding,                //left
@@ -537,9 +533,7 @@ public class TextDividerItemDecoration extends RecyclerView.ItemDecoration {
         // Default top offset for all items
         outRect.top = 0;
 
-        Log.i(TAG, "INVOKING GETITEM OFFSETS POS=" + position);
         if (useDividerIdSystem && !isDividerNeeded(position, parent)) {
-            Log.i(TAG, "eesh");
             // Skip setting additional offset for items that do not need a divider.
             // This block intentionally left blank.
             return;
