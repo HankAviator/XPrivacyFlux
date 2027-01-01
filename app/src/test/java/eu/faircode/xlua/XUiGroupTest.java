@@ -22,7 +22,7 @@ public class XUiGroupTest {
         XUiGroup second = new XUiGroup();
         first.name = second.name = "Use.Camera";
         first.title = "Camera";
-        second.title = "Камера";
+        second.title = "Caméra";
         assertEquals(first, second);
         assertEquals(first.hashCode(), second.hashCode());
     }

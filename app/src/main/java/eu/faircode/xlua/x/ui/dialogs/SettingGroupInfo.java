@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 
 import eu.faircode.xlua.R;
-import eu.faircode.xlua.utilities.AppLanguage;
 import eu.faircode.xlua.x.Str;
 
 /** Resolves localized beginner-friendly help for a Setting Values group. */
@@ -21,19 +20,16 @@ public final class SettingGroupInfo {
             return Str.EMPTY;
 
         String normalizedName = normalizeGroupName(groupName);
-        boolean russian = AppLanguage.isRussian(context);
-        int unknown = russian ? R.string.description_ru_setting_group_unknown
-                : R.string.description_en_setting_group_unknown;
+        int unknown = R.string.description_en_setting_group_unknown;
         if (Str.isEmpty(normalizedName))
             return context.getString(unknown);
 
-        String cacheKey = (russian ? "ru:" : "en:") + normalizedName;
+        String cacheKey = normalizedName;
         String cached = MESSAGE_CACHE.get(cacheKey);
         if (cached != null)
             return cached;
 
-        String resourceName = (russian ? "description_ru_setting_group_"
-                : "description_en_setting_group_") + normalizedName;
+        String resourceName = "description_en_setting_group_" + normalizedName;
         int resourceId = context.getResources().getIdentifier(
                 resourceName,
                 "string",

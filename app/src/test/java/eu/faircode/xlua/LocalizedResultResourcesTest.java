@@ -11,20 +11,13 @@ import java.util.Locale;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 
 public class LocalizedResultResourcesTest {
     @Test
-    public void savedSettingsSummaryFormatsCountsInBothLanguages() throws Exception {
+    public void savedSettingsSummaryFormatsCounts() throws Exception {
         String english = stringValue(file("src/main/res/values/strings.xml"));
-        String russian = stringValue(file("src/main/res/values-ru/legacy_ui_strings.xml"));
-
         assertEquals("Updated 113 Settings! Failed Count 0",
                 String.format(Locale.ENGLISH, english, 113, 0));
-        Locale russianLocale = Locale.forLanguageTag("ru");
-        assertEquals("Обновлено настроек: 113; ошибок: 0",
-                String.format(russianLocale, russian, 113, 0));
-        assertFalse(String.format(russianLocale, russian, 113, 0).contains("%1$"));
     }
 
     private static File file(String relativePath) {

@@ -20,7 +20,6 @@ import java.util.Map;
 
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.R;
-import eu.faircode.xlua.utilities.AppLanguage;
 import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.xlua.LibUtil;
 
@@ -33,9 +32,7 @@ public class HookInfoDialog extends AppCompatDialogFragment {
     public static String getMessage(Context context, String groupName) {
         if(context == null)
             return Str.EMPTY;
-        boolean russian = AppLanguage.isRussian(context);
-        int unknown = russian ? R.string.description_ru_hook_group_unknown
-                : R.string.description_hook_group_unknown;
+        int unknown = R.string.description_hook_group_unknown;
         if(Str.isEmpty(groupName))
             return context.getString(unknown);
 
@@ -43,7 +40,7 @@ public class HookInfoDialog extends AppCompatDialogFragment {
         String normalizedName = groupName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
 
         // Check cache first
-        String cacheKey = (russian ? "ru:" : "en:") + normalizedName;
+        String cacheKey = normalizedName;
         String cached = MAPPED_CACHE.get(cacheKey);
         if(cached != null) {
             if(DebugUtil.isDebug())
@@ -52,8 +49,7 @@ public class HookInfoDialog extends AppCompatDialogFragment {
         }
 
         // Build resource name from group name
-        String resourceName = (russian ? "description_ru_hook_group_"
-                : "description_hook_group_") + normalizedName;
+        String resourceName = "description_hook_group_" + normalizedName;
         int resId = context.getResources().getIdentifier(resourceName, "string", context.getPackageName());
 
         if(resId == 0) {

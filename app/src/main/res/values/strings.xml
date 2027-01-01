@@ -53,7 +53,7 @@
 
     <string name="menu_whats_new_button" translatable="false">What\'s new</string>
 
-    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.7.1</b><br><br>Scroll down to hide the bottom filters and scroll up to bring them back. The filters now stay visible while you pause.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
+    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.8.0</b><br><br>On LSPosed API 102, the module stops listening for extra package events after app setup. API 101 is still supported. Profile backups now use the existing root shell and leave SELinux enforcing.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
     <string name="module_update_available_title">XPL-EX-NEXT update</string>
     <string name="module_update_available_message">Version %1$s is available. Download and install the signed update?</string>
 
@@ -862,16 +862,6 @@
     <string name="main_filter_hooks">Apps with assigned hooks</string>
     <string name="main_filter_system_apps">System apps</string>
     <string name="menu_advanced_settings">Preferences</string>
-    <string name="menu_language">Language</string>
-    <string name="language_system">System</string>
-    <string name="language_english">English</string>
-    <string name="language_russian">Russian</string>
-    <string name="advanced_language_summary">Choose the application language without changing Android language settings</string>
-    <string-array name="app_language_options">
-        <item>System language</item>
-        <item>English</item>
-        <item>Русский</item>
-    </string-array>
     <string name="advanced_theming">THEMING</string>
     <string name="advanced_theme">Theme</string>
     <string name="advanced_theme_auto">Auto</string>
@@ -879,6 +869,7 @@
     <string name="advanced_theme_dark">Dark</string>
     <string name="advanced_monet">Monet</string>
     <string name="advanced_monet_summary">Use colors from your wallpaper on Android 12 and newer</string>
+    <string name="primary_color_hint">Choose a preset or enter a hex color code</string>
     <string name="advanced_primary_color">Primary color</string>
     <string name="advanced_interface">INTERFACE</string>
     <string name="advanced_gray_system_apps">Gray System Apps</string>

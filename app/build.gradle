@@ -20,8 +20,8 @@ android {
         // Target 35+ enforces edge-to-edge and places action items below the
         // status bar, so stay on 34 until the Material 3 UI migration is ready.
         targetSdk 34
-        versionCode 176
-        versionName "1.7.1"
+        versionCode 177
+        versionName "1.8.0"
         // The Android package version and the XPL command protocol are separate.
         // Changing versionCode must not silently change bridge compatibility.
         buildConfigField "String", "BRIDGE_VERSION", '"1.5.5"'
@@ -57,6 +57,10 @@ android {
         }
     }
 
+
+    androidResources {
+        additionalParameters += ["--exclude-configs", "ru"]
+    }
 
     packaging {
         resources {

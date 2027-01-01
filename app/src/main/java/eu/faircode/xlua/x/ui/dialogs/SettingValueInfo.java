@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 
 import eu.faircode.xlua.R;
-import eu.faircode.xlua.utilities.AppLanguage;
 import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.xlua.settings.SettingsGlobals;
 
@@ -22,15 +21,13 @@ public final class SettingValueInfo {
             return Str.EMPTY;
 
         String normalizedName = normalizeSettingName(settingName);
-        boolean russian = AppLanguage.isRussian(context);
         if (!Str.isEmpty(normalizedName)) {
-            String cacheKey = (russian ? "ru:" : "en:") + normalizedName;
+            String cacheKey = normalizedName;
             String cached = MESSAGE_CACHE.get(cacheKey);
             if (cached != null)
                 return cached;
 
-            String resourceName = (russian ? "description_ru_setting_value_"
-                    : "description_en_setting_value_") + normalizedName;
+            String resourceName = "description_en_setting_value_" + normalizedName;
             int resourceId = context.getResources().getIdentifier(
                     resourceName,
                     "string",
@@ -40,16 +37,12 @@ public final class SettingValueInfo {
                 MESSAGE_CACHE.put(cacheKey, message);
                 return message;
             }
-            if (!russian) {
-                String message = englishFallback(normalizedName);
-                MESSAGE_CACHE.put(cacheKey, message);
-                return message;
-            }
+            String message = englishFallback(normalizedName);
+            MESSAGE_CACHE.put(cacheKey, message);
+            return message;
         }
 
-        return context.getString(russian
-                ? R.string.description_ru_setting_value_unknown
-                : R.string.description_en_setting_value_unknown);
+        return context.getString(R.string.description_en_setting_value_unknown);
     }
 
     static String normalizeSettingName(String settingName) {

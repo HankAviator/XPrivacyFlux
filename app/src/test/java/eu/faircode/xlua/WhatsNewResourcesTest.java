@@ -18,22 +18,17 @@ public class WhatsNewResourcesTest {
     private static final String REPOSITORY = "https://github.com/HankAviator/XPrivacyFlux";
 
     @Test
-    public void englishAndRussianChangelogsContainOnlyOurRepositoryLink() throws Exception {
+    public void changelogContainsOnlyOurRepositoryLink() throws Exception {
         String english = stringValue(file("src/main/res/values/strings.xml"), "whats_new");
-        String russian = stringValue(file("src/main/res/values-ru/legacy_ui_strings.xml"), "whats_new");
-
         assertChangelog(english);
-        assertChangelog(russian);
         assertEquals("What's new", stringValue(
                 file("src/main/res/values/strings.xml"), "menu_whats_new_button")
                 .replace("\\'", "'"));
-        assertEquals("Что нового", stringValue(
-                file("src/main/res/values-ru/strings.xml"), "menu_whats_new_button"));
     }
 
     private static void assertChangelog(String changelog) {
         assertNotNull(changelog);
-        assertTrue(changelog.contains("XPrivacyFlux v1.7.1"));
+        assertTrue(changelog.contains("XPrivacyFlux v1.8.0"));
         assertTrue(changelog.contains(REPOSITORY));
         assertEquals(1, occurrences(changelog, "https://"));
 

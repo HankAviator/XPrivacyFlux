@@ -68,7 +68,6 @@ import eu.faircode.xlua.api.hook.XLuaHook;
 import eu.faircode.xlua.api.xlua.call.CleanHooksCommand;
 import eu.faircode.xlua.logger.XLog;
 import eu.faircode.xlua.utilities.PrefUtil;
-import eu.faircode.xlua.utilities.AppLanguage;
 import eu.faircode.xlua.utilities.UiInsets;
 import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.data.PrefManager;
@@ -763,22 +762,6 @@ public class ActivityMain extends ActivityBase {
                     .setPositiveButton(R.string.option_thanks, null)
                     .show();
         } catch (Exception ignored) { }
-    }
-
-    private void showLanguageDialog() {
-        String[] values = { AppLanguage.SYSTEM, AppLanguage.ENGLISH, AppLanguage.RUSSIAN };
-        String selected = AppLanguage.getSelection(this);
-        int checked = AppLanguage.ENGLISH.equals(selected) ? 1
-                : AppLanguage.RUSSIAN.equals(selected) ? 2 : 0;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_language)
-                .setSingleChoiceItems(R.array.app_language_options, checked, (dialog, which) -> {
-                    AppLanguage.setSelection(this, values[which]);
-                    dialog.dismiss();
-                    recreate();
-                })
-                .setNegativeButton(R.string.option_cancel, null)
-                .show();
     }
 
     public void initCore() {

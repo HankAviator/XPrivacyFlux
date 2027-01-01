@@ -45,7 +45,6 @@ public class ActivityBase extends AppCompatActivity {
 
     private String theme = THEME_DARK;
     private String resolvedTheme = THEME_DARK;
-    private String language = AppLanguage.ENGLISH;
     private boolean monetEnabled;
 
     @Override
@@ -115,7 +114,6 @@ public class ActivityBase extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        language = AppLanguage.resolveLanguage(this);
         theme = readThemePreference();
         resolvedTheme = resolveTheme(theme);
         monetEnabled = preferences().getBoolean("monet_enabled", false);
@@ -135,9 +133,8 @@ public class ActivityBase extends AppCompatActivity {
         String selected = readThemePreference();
         String resolved = resolveTheme(selected);
         boolean dynamic = preferences().getBoolean("monet_enabled", false);
-        String currentLanguage = AppLanguage.resolveLanguage(this);
         if (!selected.equals(theme) || !resolved.equals(resolvedTheme)
-                || dynamic != monetEnabled || !currentLanguage.equals(language))
+                || dynamic != monetEnabled)
             recreate();
     }
 
