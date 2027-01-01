@@ -1,0 +1,51 @@
+name: Android CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build unsigned APK
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+      - name: Name APK from build metadata
+        id: apk
+        run: |
+          set -euo pipefail
+          dir=app/build/outputs/apk/release
+          metadata="$dir/output-metadata.json"
+          version=$(jq -er '.elements | select(length == 1) | .[0].versionName' "$metadata")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          name="XPrivacyFlux-$version-${GITHUB_SHA:0:8}-unsigned"
+          mkdir dist
+          cp "$dir"/*-unsigned.apk "dist/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -1,59 +1,64 @@
-name: Build and sign XPrivacyFlux
+name: Android release
 
 on:
+  workflow_run:
+    workflows: ['Android CI']
+    branches: [master]
+    types: [completed]
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish a GitHub release after verification
+        description: Publish a GitHub release for the tested master commit
         type: boolean
         default: false
 
 permissions:
   contents: read
-
-concurrency:
-  group: xprivacyflux-release
-  cancel-in-progress: false
+  actions: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: corretto
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Test and build unsigned APK
-        run: |
-          set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
-          chmod +x gradlew
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-apk
-          path: app/build/outputs/apk/release/*-unsigned.apk
-          if-no-files-found: error
-          retention-days: 1
-
   sign:
-    needs: build
+    # Only sign a successful push from this repository, never a PR artifact.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 10
     outputs:
       version: ${{ steps.verify.outputs.version }}
+      artifact: ${{ steps.verify.outputs.artifact }}
+    env:
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
+      - name: Select successful master push for this exact commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$RUN_ID" ]]; then
+            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=master&event=push&status=success&head_sha=$SOURCE_SHA" \
+              --jq '.workflow_runs[0].id // empty')
+          fi
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::No successful master CI run for $SOURCE_SHA"; exit 1; }
+          echo "run=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SOURCE_SHA:0:8}" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
-          name: unsigned-apk
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ci.outputs.run }}
+          pattern: XPrivacyFlux-*-${{ steps.ci.outputs.short_sha }}-unsigned
+          merge-multiple: true
       - name: Prepare Android build tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"'
+        run: |
+          set -euo pipefail
+          apk=(./XPrivacyFlux-*-${SOURCE_SHA:0:8}-unsigned.apk)
+          [[ ${#apk[@]} == 1 && -f "${apk[0]}" ]] || { echo "::error::Missing CI APK. Re-run CI for this commit."; exit 1; }
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
       - name: Sign release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -80,19 +85,19 @@ jobs:
           version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" badging.txt)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact=XPrivacyFlux-$version-${SOURCE_SHA:0:8}-signed" >> "$GITHUB_OUTPUT"
           mkdir dist
           mv signed.apk "dist/XPrivacyFlux-$version.apk"
           (cd dist && sha256sum *.apk > "XPrivacyFlux-$version.apk.sha256")
       - uses: actions/upload-artifact@v4
-        if: inputs.publish
         with:
-          name: verified-apk
+          name: ${{ steps.verify.outputs.artifact }}
           path: dist/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
 
   publish:
-    if: inputs.publish
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
     needs: sign
     permissions:
       contents: write
@@ -100,7 +105,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: verified-apk
+          name: ${{ needs.sign.outputs.artifact }}
       - name: Publish verified APK
         env:
           GH_TOKEN: ${{ github.token }}
