@@ -35,7 +35,6 @@ href="https://github.com/M66B/XPrivacyLua/blob/master/README.md">ang mga dokumen
     <string name="menu_companion">Features ng Pro</string>
     <string name="menu_readme">Pagdudukumento</string>
     <string name="menu_faq">FAQ</string>
-    <string name="menu_donate">Magbahagi</string>
     <string name="msg_no_service">Ang modyul ay hindi gumagana o hindi na-update</string>
     <string name="msg_review_settings">Tingnan ang mga setting ng privacy</string>
     <string name="msg_usage">Pinagbabawal \'%1$s\'</string>

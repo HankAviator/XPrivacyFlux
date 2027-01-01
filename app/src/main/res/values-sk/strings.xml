@@ -27,7 +27,6 @@ Ak je to možné, aplikácie sa automaticky zastavia kvôli okamžitej zmene blo
     <string name="menu_companion">Pro funkcie</string>
     <string name="menu_readme">Dokumentácia</string>
     <string name="menu_faq">FAQ</string>
-    <string name="menu_donate">Podporiť</string>
     <string name="msg_no_service">Modul Xposed nefunguje</string>
     <string name="msg_review_settings">Kontrola ochrany osobných údajov</string>
     <string name="msg_usage">Blokované: \'%1$s\'</string>

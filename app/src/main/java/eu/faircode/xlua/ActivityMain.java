@@ -233,17 +233,6 @@ public class ActivityMain extends ActivityBase {
             }));*/
 
 
-        drawerArray.add(new DrawerItem(this, R.string.menu_donate, new DrawerItem.IListener() {
-            @Override
-            public void onClick(DrawerItem item) {
-                Intent browse = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/0bbedCode/XPL-EX/?tab=readme-ov-file#donations"));
-                if (browse.resolveActivity(getPackageManager()) == null)
-                    Snackbar.make(findViewById(android.R.id.content), getString(R.string.msg_no_browser), Snackbar.LENGTH_LONG).show();
-                else
-                    startActivity(browse);
-            }
-        }));
-
         drawerArray.add(new DrawerItem(this, R.string.menu_whats_new_button, new DrawerItem.IListener() {
             @Override
             public void onClick(DrawerItem item) {
@@ -347,6 +336,12 @@ public class ActivityMain extends ActivityBase {
         updateFilterSelection(selected, buttons);
         for (int buttonId : buttons) {
             View button = findViewById(buttonId);
+            button.setOnLongClickListener(v -> {
+                int duration = PreferenceManager.getDefaultSharedPreferences(this)
+                        .getInt("snackbar_duration_ms", 2750);
+                Snackbar.make(v, v.getContentDescription(), duration).setAnchorView(bar).show();
+                return true;
+            });
             button.setOnClickListener(v -> {
             if (fragmentMain == null) return;
             int id = v.getId();

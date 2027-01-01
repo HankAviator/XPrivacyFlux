@@ -15,7 +15,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 public class WhatsNewResourcesTest {
-    private static final String REPOSITORY = "https://github.com/Mobilelegends74/XPL-EX";
+    private static final String REPOSITORY = "https://github.com/HankAviator/XPrivacyFlux";
 
     @Test
     public void englishAndRussianChangelogsContainOnlyOurRepositoryLink() throws Exception {
@@ -33,7 +33,7 @@ public class WhatsNewResourcesTest {
 
     private static void assertChangelog(String changelog) {
         assertNotNull(changelog);
-        assertTrue(changelog.contains("XPL-EX-NEXT v1.6.7"));
+        assertTrue(changelog.contains("XPrivacyFlux v1.6.8"));
         assertTrue(changelog.contains(REPOSITORY));
         assertEquals(1, occurrences(changelog, "https://"));
 

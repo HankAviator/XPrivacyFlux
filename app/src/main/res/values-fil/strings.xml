@@ -30,7 +30,6 @@
     <string name="menu_companion">Di basta-bastang mga katangian</string>
     <string name="menu_readme">Dokumentasyon</string>
     <string name="menu_faq">FAQ</string>
-    <string name="menu_donate">Donasyon</string>
     <string name="msg_no_service">Hindi gumagana ang modyul o na update</string>
     <string name="msg_review_settings">Suriin ang seeting ng pribasidad</string>
     <string name="msg_usage">Pinaghihigpitan \'%1$s</string>
