@@ -102,7 +102,7 @@ public class AppGeneric {
         TypedValue typedValue = new TypedValue();
         context.getTheme().resolveAttribute(android.R.attr.listPreferredItemHeight, typedValue, true);
         int height = TypedValue.complexToDimensionPixelSize(typedValue.data, context.getResources().getDisplayMetrics());
-        int iconSize = Math.round(height * context.getResources().getDisplayMetrics().density + 0.5f);
+        int iconSize = height;
         try {
             if (icon <= 0)
                 ivAppIcon.setImageResource(android.R.drawable.sym_def_app_icon);

@@ -207,6 +207,7 @@ public class FragmentMain extends Fragment implements ILoader {
         IntentFilter ifPackage = new IntentFilter();
         ifPackage.addAction(Intent.ACTION_PACKAGE_ADDED);
         ifPackage.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        ifPackage.addAction(Intent.ACTION_PACKAGE_REPLACED);
         ifPackage.addAction(Intent.ACTION_PACKAGE_FULLY_REMOVED);
         ifPackage.addDataScheme("package");
         Objects.requireNonNull(getContext()).registerReceiver(packageChangedReceiver, ifPackage);
@@ -472,6 +473,7 @@ public class FragmentMain extends Fragment implements ILoader {
             if(DebugUtil.isDebug())
                 Log.d(TAG, "pkg=" + packageName + ":" + uid);
 
+            rvAdapter.invalidateIcon(packageName);
             loadData();
         }
     };

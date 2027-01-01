@@ -15,7 +15,7 @@ import androidx.annotation.NonNull;
 
 import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.signature.ObjectKey;
 
 import eu.faircode.xlua.AppGeneric;
 //import eu.faircode.xlua.GlideApp;
@@ -174,7 +174,7 @@ public class UserClientAppContext implements IValidator {
         TypedValue typedValue = new TypedValue();
         context.getTheme().resolveAttribute(android.R.attr.listPreferredItemHeight, typedValue, true);
         int height = TypedValue.complexToDimensionPixelSize(typedValue.data, context.getResources().getDisplayMetrics());
-        int iconSize = Math.round(height * context.getResources().getDisplayMetrics().density + 0.5f);
+        int iconSize = height;
         try {
             if (icon <= 0)
                 ivAppIcon.setImageResource(android.R.drawable.sym_def_app_icon);
@@ -223,20 +223,21 @@ public class UserClientAppContext implements IValidator {
 
     public static void attachIcon(Context context, int iconSize, ImageView imageView, String packageName, int icon) { attachIcon(context, iconSize, imageView, getIconUriFromAndroidResource(packageName, icon)); }
     public static void attachIcon(Context context, int iconSize, ImageView imageView, Uri iconUri) {
-        /*
-            Ensure all Calls go here to Attach ICONs, also ensure its never imported but used as "eu.faircode.xlua.GlideApp"
-            Reason is that sometimes when a Error that will not be caught by the IDE at Build, it will then Hang/Get Stuck on building glide app
-            As Glide App is Compiled Dynamically but requires a successful build but it wont be successful if there is an error that the IDE will not Display
-            This is Unless we Comment the below Line of Code out, then the IDE on next Rebuild Will Display the Actual ERROR Stopping project from a Successful build.
-
-            So If when project is starting build, then it stops to display error that "GlideApp" is missing, that means there is an actual Error within the Project
-                BUT the IDE is not Displaying it, Comment this Line out, re build then Fix the Lonely Error then Un Comment Glide App Code when all Errors are Resolved
-         */
+        // Detail screens may outlive a package replacement. The list adapter uses
+        // its own generation so scrolling never makes a PackageManager request.
+        long updated;
+        try {
+            updated = context.getPackageManager().getPackageInfo(iconUri.getAuthority(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException missing) {
+            eu.faircode.xlua.GlideApp.with(context).clear(imageView);
+            imageView.setImageResource(android.R.drawable.sym_def_app_icon);
+            return;
+        }
         eu.faircode.xlua.GlideApp.with(context)
-                .applyDefaultRequestOptions(new RequestOptions().format(DecodeFormat.PREFER_RGB_565))
                 .load(iconUri)
+                .signature(new ObjectKey(updated))
+                .format(DecodeFormat.PREFER_RGB_565)
                 .diskCacheStrategy(DiskCacheStrategy.NONE)
-                .skipMemoryCache(true)
                 .override(iconSize, iconSize)
                 .into(imageView);
     }

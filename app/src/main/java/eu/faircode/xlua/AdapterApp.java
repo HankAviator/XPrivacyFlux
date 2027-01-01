@@ -500,6 +500,13 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         }
     }
 
+    void invalidateIcon(String packageName) {
+        iconGeneration = new ObjectKey(java.util.UUID.randomUUID());
+        for (int i = 0; i < filtered.size(); i++)
+            if (packageName.equals(filtered.get(i).packageName))
+                notifyItemChanged(i);
+    }
+
     private void refreshApp(AppXpPacket app) {
         for (int i = 0; i < filtered.size(); i++) {
             AppXpPacket current = filtered.get(i);
