@@ -6,7 +6,7 @@
     <string name="title_license">XPL-EX предназначен для защиты конфиденциальности. Это свободное программное обеспечение, распространяемое по лицензии GNU GPL версии 3 или более поздней. Copyright 2017–%1$d Marcel Bokhorst и участники проекта.</string>
     <string name="title_use_default">Использовать значение по умолчанию, если Null</string>
     <string name="title_delete_action">Удалить</string>
-    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.7.0</b><br><br>Удерживайте кнопку фильтра, чтобы увидеть подсказку. Панель фильтров теперь сдвигает список вниз. Обе панели поддерживают цвета Monet. Уведомления используют стандартную длительность. Ускорена обработка хуков и обновление списка приложений.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">Проект на GitHub</a>]]></string>
+    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.7.1</b><br><br>Панель фильтров скрывается при прокрутке вниз и возвращается при прокрутке вверх. Если список неподвижен, панель больше не исчезает.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">Проект на GitHub</a>]]></string>
     <string name="module_update_available_title">Обновление XPL-EX-NEXT</string>
     <string name="module_update_available_message">Доступна версия %1$s. Скачать и установить подписанное обновление?</string>
 

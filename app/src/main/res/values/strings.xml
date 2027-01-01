@@ -53,7 +53,7 @@
 
     <string name="menu_whats_new_button" translatable="false">What\'s new</string>
 
-    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.7.0</b><br><br>Long-press a bottom filter for a tooltip. The hook panel now moves the app list down. Both bars follow Monet when enabled. Snackbars use standard timing. This version also reduces work during hook calls and app list updates.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
+    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.7.1</b><br><br>Scroll down to hide the bottom filters and scroll up to bring them back. The filters now stay visible while you pause.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
     <string name="module_update_available_title">XPL-EX-NEXT update</string>
     <string name="module_update_available_message">Version %1$s is available. Download and install the signed update?</string>
 
