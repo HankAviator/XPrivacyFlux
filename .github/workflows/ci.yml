@@ -49,3 +49,28 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Build and verify development APK
+        id: debug_apk
+        run: |
+          set -euo pipefail
+          # Build the normal debug package, not the .smoke instrumentation package.
+          ./gradlew --no-daemon assembleDebug
+          dir=app/build/outputs/apk/debug
+          metadata="$dir/output-metadata.json"
+          jq -e '.applicationId == "io.github.hankaviator.xprivacyflux" and (.elements | length == 1)' "$metadata" >/dev/null
+          version=$(jq -er '.elements[0].versionName' "$metadata")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          apk=$(jq -er '.elements[0].outputFile' "$metadata")
+          [[ "$apk" == app-debug.apk && -f "$dir/$apk" ]]
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$dir/$apk"
+          name="XPrivacyFlux-$version-${GITHUB_SHA:0:8}-debug"
+          mkdir dist-debug
+          cp "$dir/$apk" "dist-debug/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Upload development APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.debug_apk.outputs.name }}
+          path: dist-debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
