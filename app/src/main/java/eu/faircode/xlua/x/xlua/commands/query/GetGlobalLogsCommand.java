@@ -68,8 +68,8 @@ public final class GetGlobalLogsCommand extends QueryCommandHandlerEx {
                 "substr(category,1,1024)", "substr(hook,1,1024)", "used",
                 "substr(\"new\",1," + limit + ")",
                 includeOriginal ? "substr(\"old\",1," + limit + ")" : "NULL",
-                "length(\"new\")>" + limit,
-                includeOriginal ? "length(\"old\")>" + limit : "0"
+                "length(\"new\")>" + limit + " OR instr(\"new\",char(0))>0",
+                includeOriginal ? "length(\"old\")>" + limit + " OR instr(\"old\",char(0))>0" : "0"
         };
         StringBuilder where = new StringBuilder("user=? AND used>0 AND category IS NOT NULL AND length(hook)>3");
         List<String> args = new ArrayList<>();

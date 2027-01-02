@@ -22,7 +22,7 @@ public class GlobalLogEntryTest {
     @Test public void searchIsLocaleStableAndOmittedOriginalsAreNotSearchable() {
         Locale previous = Locale.getDefault();
         try {
-            Locale.setDefault(new Locale("tr", "TR"));
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
             List<GlobalLogEntry> source = Arrays.asList(missing, empty, text);
             assertEquals(Arrays.asList(text), filter(source, "imei", 0, false, DEFAULT_FIELDS));
             assertEquals(Arrays.asList(missing), filter(source, "identifier", 0, false, DEFAULT_FIELDS));

@@ -27,6 +27,7 @@ public class GlobalLogQuerySmokeTest {
             String longValue = new String(new char[GlobalLogEntry.VALUE_LIMIT + 10]).replace('\0', 'x');
             add(db, 10, "example.pkg", "Privacy.Latest", 999997, longValue, "private");
             add(db, 10, "example.pkg", "Setting:fixture", 999996, null, null);
+            add(db, 10, "example.pkg", "Privacy.Nul", 999995, "abc" + '\0' + "def", "private");
             try (Cursor reports = GetGlobalLogsCommand.readLatest(db, 10, false)) {
                 assertEquals(GlobalLogEntry.LIMIT + 1, reports.getCount());
                 assertTrue(reports.moveToFirst());
@@ -38,6 +39,10 @@ public class GlobalLogQuerySmokeTest {
                 assertTrue(reports.moveToNext());
                 assertEquals("Setting:fixture", reports.getString(1));
                 assertTrue(reports.isNull(3));
+                assertTrue(reports.moveToNext());
+                assertEquals("Privacy.Nul", reports.getString(1));
+                assertEquals("abc", reports.getString(3));
+                assertEquals(1, reports.getInt(5));
                 assertTrue(reports.moveToNext());
                 assertEquals("", reports.getString(3));
                 while (reports.moveToNext()) {
