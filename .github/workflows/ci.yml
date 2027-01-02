@@ -25,12 +25,19 @@ jobs:
           distribution: corretto
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Only trusted pushes to dev or the default branch populate shared caches.
+          cache-read-only: ${{ github.event_name != 'push' || (github.ref != 'refs/heads/dev' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)) }}
       - name: Lint, test and build unsigned APK
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          if [[ -f "$ANDROID_HOME/platforms/android-37.0/android.jar" && -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" && -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]]; then
+            echo "Required Android SDK already installed; skipping sdkmanager."
+          else
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          fi
           chmod +x gradlew
-          ./gradlew --no-daemon --warning-mode all -Psmoke lintDebug testReleaseUnitTest assembleDebugAndroidTest assembleRelease
+          ./gradlew --daemon --build-cache --warning-mode all -Psmoke lintDebug testReleaseUnitTest assembleDebugAndroidTest assembleRelease
       - name: Name APK from build metadata
         id: apk
         run: |
@@ -54,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           # Build the normal debug package, not the .smoke instrumentation package.
-          ./gradlew --no-daemon --warning-mode all assembleDebug
+          ./gradlew --daemon --build-cache --warning-mode all assembleDebug
           dir=app/build/outputs/apk/debug
           metadata="$dir/output-metadata.json"
           jq -e '.applicationId == "io.github.hankaviator.xprivacyflux" and (.elements | length == 1)' "$metadata" >/dev/null
