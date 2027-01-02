@@ -2,7 +2,9 @@ package eu.faircode.xlua.x.ui.activities;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,6 +16,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -73,6 +76,7 @@ public final class GlobalLogsActivity extends ActivityBase {
     private int generation;
 
     private List<GlobalLogEntry> loaded = new ArrayList<>();
+    private Map<String, Drawable.ConstantState> appIcons = new HashMap<>();
     private List<GlobalLogEntry> visible = new ArrayList<>();
     private TextInputEditText search;
     private TextView summary, status;
@@ -136,6 +140,7 @@ public final class GlobalLogsActivity extends ActivityBase {
         loading = true;
         unavailable = false;
         loaded = new ArrayList<>();
+        appIcons = new HashMap<>();
         limited = false;
         applyFilters();
         Context context = getApplicationContext();
@@ -143,6 +148,8 @@ public final class GlobalLogsActivity extends ActivityBase {
             List<GlobalLogEntry> rows = GetGlobalLogsCommand.get(context, includeOriginal);
             boolean capped = rows != null && rows.size() > GlobalLogEntry.LIMIT;
             List<GlobalLogEntry> labeled = new ArrayList<>();
+            // Resolve one icon per package off the UI thread, not once per recycled row.
+            Map<String, Drawable.ConstantState> icons = new HashMap<>();
             if (rows != null) {
                 Map<String, String> labels = new HashMap<>();
                 PackageManager pm = context.getPackageManager();
@@ -151,7 +158,15 @@ public final class GlobalLogsActivity extends ActivityBase {
                     String label = labels.get(row.packageName);
                     if (label == null) {
                         try {
-                            label = pm.getApplicationLabel(pm.getApplicationInfo(row.packageName, 0)).toString();
+                            ApplicationInfo info = pm.getApplicationInfo(row.packageName, 0);
+                            label = pm.getApplicationLabel(info).toString();
+                            try {
+                                Drawable icon = pm.getApplicationIcon(info);
+                                if (icon != null && icon.getConstantState() != null)
+                                    icons.put(row.packageName, icon.getConstantState());
+                            } catch (RuntimeException ignored) {
+                                // Keep the resolved label even if the package's icon is unavailable.
+                            }
                         } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
                             label = row.packageName;
                         }
@@ -165,6 +180,7 @@ public final class GlobalLogsActivity extends ActivityBase {
             main.post(() -> {
                 if (isDestroyed() || request != generation) return;
                 loaded = labeled;
+                appIcons = icons;
                 limited = capped;
                 unavailable = failed;
                 loading = false;
@@ -378,8 +394,20 @@ public final class GlobalLogsActivity extends ActivityBase {
         return truncated ? getString(R.string.global_logs_value_truncated, display) : display;
     }
 
-    private String appName(GlobalLogEntry row) {
-        return row.packageName.equals(row.appLabel) ? row.packageName : row.appLabel + "\n" + row.packageName;
+    private void bindHeader(TextView app, TextView packageView, ImageView icon, GlobalLogEntry row) {
+        app.setText(row.appLabel);
+        packageView.setText(row.packageName);
+        Drawable.ConstantState state = appIcons.get(row.packageName);
+        // Never attach the same Drawable instance to multiple recycled ImageViews.
+        if (state != null) {
+            try {
+                icon.setImageDrawable(state.newDrawable().mutate());
+                return;
+            } catch (RuntimeException ignored) {
+                // A package can disappear while the loaded snapshot remains visible.
+            }
+        }
+        icon.setImageResource(android.R.drawable.sym_def_app_icon);
     }
 
     private String time(GlobalLogEntry row) {
@@ -387,14 +415,37 @@ public final class GlobalLogsActivity extends ActivityBase {
     }
 
     private void showEntry(GlobalLogEntry row) {
-        StringBuilder text = new StringBuilder(appName(row)).append("\n").append(row.hookId);
-        if (hasField(fields, FIELD_EFFECTIVE)) text.append("\n\n").append(
-                getString(R.string.global_logs_effective_line, value(row.effective, row.effectiveTruncated)));
-        if (hasField(fields, FIELD_ORIGINAL)) text.append("\n\n").append(
-                getString(R.string.global_logs_original_line, value(row.original, row.originalTruncated)));
-        if (hasField(fields, FIELD_TIME)) text.append("\n\n").append(time(row));
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.menu_global_logs).setMessage(text)
+        LinearLayout content = dialogContent();
+        View header = LayoutInflater.from(this).inflate(R.layout.global_log_header, content, false);
+        bindHeader(header.findViewById(R.id.global_log_app),
+                header.findViewById(R.id.global_log_package),
+                header.findViewById(R.id.global_log_icon), row);
+        content.addView(header);
+        appendDetailText(content, row.hookId);
+        if (hasField(fields, FIELD_EFFECTIVE)) {
+            View field = LayoutInflater.from(this).inflate(R.layout.global_log_effective_value, content, false);
+            TextView effective = field.findViewById(R.id.global_log_effective);
+            effective.setText(value(row.effective, row.effectiveTruncated));
+            // The card is a preview; the detail dialog shows the complete retained value.
+            effective.setMaxLines(Integer.MAX_VALUE);
+            effective.setEllipsize(null);
+            content.addView(field);
+        }
+        if (hasField(fields, FIELD_ORIGINAL))
+            appendDetailText(content, getString(R.string.global_logs_original_line,
+                    value(row.original, row.originalTruncated)));
+        if (hasField(fields, FIELD_TIME)) appendDetailText(content, time(row));
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.menu_global_logs)
+                .setView(scrollContent(content))
                 .setPositiveButton(android.R.string.ok, null).show();
+    }
+
+    private void appendDetailText(LinearLayout content, CharSequence text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+        content.addView(view, params);
     }
 
     @Override protected void onDestroy() {
@@ -418,10 +469,15 @@ public final class GlobalLogsActivity extends ActivityBase {
 
     private final class EntryAdapter extends RecyclerView.Adapter<EntryAdapter.Holder> {
         final class Holder extends RecyclerView.ViewHolder {
-            final TextView app, hook, effective, original, time;
+            final TextView app, packageView, hook, effective, original, time;
+            final ImageView icon;
+            final View effectiveContainer;
             Holder(View view) {
                 super(view);
                 app = view.findViewById(R.id.global_log_app);
+                packageView = view.findViewById(R.id.global_log_package);
+                icon = view.findViewById(R.id.global_log_icon);
+                effectiveContainer = view.findViewById(R.id.global_log_effective_container);
                 hook = view.findViewById(R.id.global_log_hook);
                 effective = view.findViewById(R.id.global_log_effective);
                 original = view.findViewById(R.id.global_log_original);
@@ -435,10 +491,11 @@ public final class GlobalLogsActivity extends ActivityBase {
 
         @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
             GlobalLogEntry row = visible.get(position);
-            holder.app.setText(appName(row));
+            bindHeader(holder.app, holder.packageView, holder.icon, row);
             holder.hook.setText(row.hookId);
-            populate(holder.effective, FIELD_EFFECTIVE, getString(R.string.global_logs_effective_line,
-                    value(row.effective, row.effectiveTruncated)));
+            boolean effectiveVisible = hasField(fields, FIELD_EFFECTIVE);
+            holder.effective.setText(effectiveVisible ? value(row.effective, row.effectiveTruncated) : "");
+            holder.effectiveContainer.setVisibility(effectiveVisible ? View.VISIBLE : View.GONE);
             populate(holder.original, FIELD_ORIGINAL, getString(R.string.global_logs_original_line,
                     value(row.original, row.originalTruncated)));
             populate(holder.time, FIELD_TIME, time(row));

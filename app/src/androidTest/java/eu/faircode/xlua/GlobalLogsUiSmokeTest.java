@@ -2,10 +2,14 @@ package eu.faircode.xlua;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -29,11 +33,14 @@ public class GlobalLogsUiSmokeTest {
                 assertNotNull(page.findViewById(R.id.global_logs_list));
                 View row = inflater.inflate(R.layout.global_log_item, null, false);
                 TextView appName = row.findViewById(R.id.global_log_app);
+                TextView packageName = row.findViewById(R.id.global_log_package);
+                ImageView icon = row.findViewById(R.id.global_log_icon);
                 TextView hook = row.findViewById(R.id.global_log_hook);
                 TextView value = row.findViewById(R.id.global_log_effective);
-                appName.setText("Fixture App\nexample.package");
+                appName.setText("Fixture App");
+                packageName.setText("example.package");
                 hook.setText("Privacy.ExampleApi.method");
-                value.setText("Returned value: example string that wraps across multiple lines");
+                value.setText("example string that wraps across multiple lines");
                 row.findViewById(R.id.global_log_original).setVisibility(View.GONE);
                 float density = themed.getResources().getDisplayMetrics().density;
                 int width = Math.round(density * 280);
@@ -44,6 +51,16 @@ public class GlobalLogsUiSmokeTest {
                 assertTrue(value.getRight() <= width);
                 assertTrue(value.getBottom() <= row.getHeight());
                 assertTrue(value.getTextSize() >= hook.getTextSize());
+                assertTrue(appName.getTextSize() > value.getTextSize());
+                assertEquals(appName.getTop(), icon.getTop());
+                assertTrue(packageName.getTop() >= appName.getBottom());
+                assertTrue(packageName.getBottom() >= icon.getBottom());
+                assertNotNull(icon.getDrawable());
+                assertEquals(value.getPaint().measureText("iiii"), value.getPaint().measureText("WWWW"), 0.1f);
+                GradientDrawable background = (GradientDrawable) value.getBackground();
+                assertNotNull(background.getColor());
+                assertTrue(ColorUtils.calculateContrast(value.getCurrentTextColor(),
+                        background.getColor().getDefaultColor()) >= 4.5);
             }
         });
     }

@@ -17,12 +17,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="14dp">
-        <TextView
-            android:id="@+id/global_log_app"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
-            android:textColor="?attr/colorOnSurface" />
+        <include layout="@layout/global_log_header" />
         <TextView
             android:id="@+id/global_log_hook"
             android:layout_width="match_parent"
@@ -30,15 +25,7 @@
             android:layout_marginTop="2dp"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
-        <TextView
-            android:id="@+id/global_log_effective"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:ellipsize="end"
-            android:maxLines="4"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurface" />
+        <include layout="@layout/global_log_effective_value" />
         <TextView
             android:id="@+id/global_log_original"
             android:layout_width="match_parent"

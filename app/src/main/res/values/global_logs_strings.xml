@@ -3,9 +3,9 @@
     <!-- New strings use the English fallback until translations are contributed. -->
     <string name="menu_global_logs">Global logs</string>
     <string name="global_logs_search">Search app, hook or visible value</string>
-    <string name="global_logs_snapshot">Latest recorded result per app and hook, not every invocation.</string>
-    <string name="global_logs_summary">Latest report per app and hook (not every call) · %1$d of %2$d</string>
-    <string name="global_logs_summary_limited">Latest report per app and hook (not every call) · %1$d of %2$d (latest 500 only)</string>
+    <string name="global_logs_snapshot">Latest recorded result per app and hook.</string>
+    <string name="global_logs_summary">Latest report per app and hook · %1$d of %2$d</string>
+    <string name="global_logs_summary_limited">Latest report per app and hook · %1$d of %2$d (latest 500 only)</string>
     <string name="global_logs_loading">Loading latest results…</string>
     <string name="global_logs_unavailable">Logs unavailable. Make sure the module bridge is active and updated, then refresh.</string>
     <string name="global_logs_empty">No usage results recorded yet. Only reported hook uses appear here.</string>
@@ -26,7 +26,6 @@
     <string name="global_logs_field_effective">Reported return value</string>
     <string name="global_logs_field_original">Original value (sensitive)</string>
     <string name="global_logs_fields_explanation">App and hook names always appear. Original values may contain private information.</string>
-    <string name="global_logs_effective_line">Returned value: %1$s</string>
     <string name="global_logs_original_line">Original value: %1$s</string>
     <string name="global_logs_value_unavailable">Not captured (or nil)</string>
     <string name="global_logs_value_empty">Empty string</string>
