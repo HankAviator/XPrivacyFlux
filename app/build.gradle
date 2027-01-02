@@ -20,6 +20,7 @@ android {
         // Target 35+ enforces edge-to-edge and places action items below the
         // status bar, so stay on 34 until the Material 3 UI migration is ready.
         targetSdk 34
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode 177
         versionName "1.8.0"
         // The Android package version and the XPL command protocol are separate.
@@ -29,9 +30,8 @@ android {
 
     lint {
         checkReleaseBuilds false
-        // Or, if you prefer, you can continue to check for errors in release builds,
-        // but continue the build even when errors are found:
-        abortOnError false
+        abortOnError true
+        baseline file("lint-baseline.xml")
     }
 
     buildFeatures {
@@ -50,6 +50,7 @@ android {
         }
 
         debug {
+            if (project.hasProperty("smoke")) applicationIdSuffix ".smoke"
             debuggable true
             shrinkResources false
             minifyEnabled false
@@ -128,6 +129,9 @@ dependencies {
 
     implementation 'com.getkeepsafe.taptargetview:taptargetview:1.14.0'
 
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'junit:junit:4.13.2'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 
