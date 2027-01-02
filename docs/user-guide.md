@@ -1,6 +1,6 @@
 # Using XPrivacyFlux
 
-Start with [installation and your first app](README.md#install). The examples here follow the development build. Older releases may have different backup and log controls.
+Start with [installation and your first app](../README.md#install). The examples here follow the development build. Older releases may have different backup and log controls.
 
 ## Choose where a change applies
 
@@ -41,6 +41,6 @@ The JSON file can contain identifiers, app names, recorded values and executable
 
 ## Appearance
 
-In **Preferences**, choose system, light or dark mode. **Monet** uses wallpaper colors on Android 12 and later. See the [screenshots](README.md#screenshots).
+In **Preferences**, choose system, light or dark mode. **Monet** uses wallpaper colors on Android 12 and later. See the [screenshots](../README.md#screenshots).
 
-[Recovery and common questions](FAQ.md)
+[Recovery and common questions](troubleshooting.md)

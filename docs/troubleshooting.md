@@ -23,7 +23,7 @@ Clear the search, choose **All** and enable **Show Installed**. Reopen the targe
 ## How do I recover?
 
 1. If one app crashes, temporarily remove it from XPrivacyFlux scope in LSPosed. Force-stop and reopen it.
-2. Delete the last changed value or remove the problematic assignment. Alternatively, [restore a trusted backup](APPHELP.md#restore-a-backup). Merging preserves extra entries, so remove a newly added bad entry explicitly.
+2. Delete the last changed value or remove the problematic assignment. Alternatively, [restore a trusted backup](user-guide.md#restore-a-backup). Merging preserves extra entries, so remove a newly added bad entry explicitly.
 3. If several apps or System UI are affected, disable XPrivacyFlux in LSPosed and reboot. If Android cannot start normally, follow your root manager’s documented module recovery procedure to disable LSPosed temporarily. Avoid clearing app data or deleting databases as a first step.
 4. Re-enable only after isolating the change. Start with System Framework and one test app.
 
