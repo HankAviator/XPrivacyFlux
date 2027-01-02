@@ -1,5 +1,22 @@
 apply plugin: 'com.android.application'
 
+// Identify the source actually checked out, including CI's merge commit for PR builds.
+// A source archive without Git metadata must not pretend to have a commit hash.
+def debugCommit = 'unknown'
+try {
+    def gitHead = providers.exec {
+        workingDir = rootProject.projectDir
+        commandLine 'git', 'rev-parse', 'HEAD'
+        ignoreExitValue = true
+    }
+    def head = gitHead.standardOutput.asText.get().trim()
+    if (gitHead.result.get().exitValue == 0 && (head ==~ /[0-9a-f]{40}|[0-9a-f]{64}/)) {
+        debugCommit = head.substring(0, 7)
+    }
+} catch (Exception ignored) {
+    logger.info('Git commit unavailable; debug builds use the unknown suffix.')
+}
+
 android {
     namespace = "eu.faircode.xlua"
     compileSdk 37
@@ -48,6 +65,7 @@ android {
         }
 
         debug {
+            versionNameSuffix = "-debug-${debugCommit}"
             if (project.hasProperty("smoke")) applicationIdSuffix ".smoke"
             debuggable true
             shrinkResources = false
