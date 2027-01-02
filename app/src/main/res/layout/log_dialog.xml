@@ -8,6 +8,7 @@
 
     <EditText
         android:id="@+id/etSearchLogs"
+        android:minHeight="48dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/search_log_hint"
@@ -21,20 +22,21 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:layout_marginTop="8dp">
 
         <CheckBox
             android:id="@+id/cbNewToOld"
+            android:minHeight="48dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/title_new_to_old" />
 
         <CheckBox
             android:id="@+id/cbShowInstalled"
+            android:minHeight="48dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
             android:checked="false"
             android:text="@string/title_show_installed" />
 
@@ -42,10 +44,11 @@
 
     <androidx.appcompat.widget.AppCompatSpinner
         android:id="@+id/spLogType"
+        android:minHeight="48dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:visibility="gone"
+        android:contentDescription="@string/log_filter"
         android:spinnerMode="dropdown" />
 
     <androidx.recyclerview.widget.RecyclerView

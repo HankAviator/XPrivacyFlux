@@ -21,22 +21,16 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.logging.Logger;
 
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.R;
-import eu.faircode.xlua.api.hook.XLuaHook;
 import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.data.utils.ListUtil;
-import eu.faircode.xlua.x.data.utils.random.RandomGenerator;
 import eu.faircode.xlua.x.ui.adapters.LogAdapter;
 import eu.faircode.xlua.x.ui.core.UserClientAppContext;
 import eu.faircode.xlua.x.xlua.LibUtil;
-import eu.faircode.xlua.x.xlua.commands.query.GetAssignedHooksExCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetAssignmentsCommand;
 import eu.faircode.xlua.x.xlua.hook.AssignmentPacket;
 import eu.faircode.xlua.x.xlua.log.LogPacket;
@@ -45,8 +39,6 @@ public class LogDialog extends AppCompatDialogFragment {
     private static final String TAG = LibUtil.generateTag(LogDialog.class);
 
     public static LogDialog create() { return new LogDialog(); }
-
-    //public static LogDialog create(Context context) { return new LogDialog(context); }
 
     private String currentSearchQuery = ""; // To maintain search state
 
@@ -57,6 +49,8 @@ public class LogDialog extends AppCompatDialogFragment {
     private EditText etSearchLogs;
     private CheckBox cbNewToOld, cbShowInstalled;
     private Spinner spLogType;
+    private static final int ERROR = 1, USAGE = 2, DEPLOY = 3;
+    private final List<LogPacket> visible = new ArrayList<>();
     private LogAdapter logAdapter;
     private final List<LogPacket> logs = new ArrayList<>();
 
@@ -79,34 +73,34 @@ public class LogDialog extends AppCompatDialogFragment {
         if(DebugUtil.isDebug())
             Log.d(TAG, "Got Assignments=" + ListUtil.size(assignments));
 
-        this.logs.clear();
-        if(ListUtil.isValid(assignments)) {
-            for(AssignmentPacket packet : assignments) {
-                if(!Str.isEmpty(packet.getHookId())) {
-                    LogPacket log = new LogPacket();
+        return setAssignments(assignments);
+    }
 
-                    log.category = packet.getHookId();
-                    if(!Str.isEmpty(log.category))
-                        if(log.category.startsWith(SPECIAL_PREFIX) && log.category.length() > SPECIAL_PREFIX.length())
-                            log.category = log.category.substring(SPECIAL_PREFIX.length());
-
-                    log.message = Str.isEmpty(packet.oldValue) && Str.isEmpty(packet.newValue) ?
-                            "Installed" :
-                            Str.combineEx("New:\n", packet.newValue, "\n\nOld:\n", packet.oldValue);
-                    log.type = 0;
-                    log.time = packet.used;
-                    if(DebugUtil.isDebug())
-                        Log.d(TAG, "Log Hook Id=" + packet.hook + " Data=" + Str.toStringOrNull(packet));
-
-                    this.logs.add(log);
-                }
-            }
+    public LogDialog setAssignments(List<AssignmentPacket> assignments) {
+        logs.clear();
+        if (assignments == null) return this;
+        for (AssignmentPacket packet : assignments) {
+            String id = packet.getHookId();
+            if (Str.isEmpty(id)) continue;
+            if (id.startsWith(SPECIAL_PREFIX)) id = id.substring(SPECIAL_PREFIX.length());
+            if (!Str.isEmpty(packet.exception))
+                addLog(id, ERROR, Math.max(packet.used, packet.installed), packet.exception);
+            if (packet.used > 0 || !Str.isEmpty(packet.oldValue) || !Str.isEmpty(packet.newValue))
+                addLog(id, USAGE, packet.used, "New:\n" + java.util.Objects.toString(packet.newValue, "")
+                        + "\n\nOld:\n" + java.util.Objects.toString(packet.oldValue, ""));
+            if (packet.installed > 0)
+                addLog(id, DEPLOY, packet.installed, "Installed");
         }
-
-        if(DebugUtil.isDebug())
-            Log.d(TAG, "Total Logs in the Dialog=" + this.logs.size() + " From Command=" + ListUtil.size(assignments));
-
         return this;
+    }
+
+    private void addLog(String category, int type, long time, String message) {
+        LogPacket log = new LogPacket();
+        log.category = category;
+        log.type = type;
+        log.time = time;
+        log.message = message;
+        logs.add(log);
     }
 
     @NonNull
@@ -120,7 +114,6 @@ public class LogDialog extends AppCompatDialogFragment {
         setupRecyclerView();
         setupSearchFunctionality();
 
-        // Apply initial filtering based on initialShowInstalled
         cbShowInstalled.setChecked(initialShowInstalled);
         filterLogs(Str.EMPTY);
 
@@ -134,36 +127,27 @@ public class LogDialog extends AppCompatDialogFragment {
     private void initializeUI(View view) {
         etSearchLogs = view.findViewById(R.id.etSearchLogs);
         cbNewToOld = view.findViewById(R.id.cbNewToOld);
-        cbShowInstalled = view.findViewById(R.id.cbShowInstalled); // Add this line
+        cbShowInstalled = view.findViewById(R.id.cbShowInstalled);
         spLogType = view.findViewById(R.id.spLogType);
         rvLogs = view.findViewById(R.id.rvLogs);
 
 
-        // Set initial state and filter
-        //cbShowInstalled.setChecked(initialShowInstalled);
-
-        // Example for spinner setup
-        spLogType.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_spinner_dropdown_item, new String[]{"Error", "Usage", "Deploy"}));
-
-        // Setup checkbox listener for sorting
-        cbNewToOld.setOnCheckedChangeListener((buttonView, isChecked) -> sortLogsByDate(isChecked));
-        cbShowInstalled.setOnCheckedChangeListener((buttonView, isChecked) -> filterLogs(currentSearchQuery));
-        //filterLogs(Str.EMPTY);
+        spLogType.setAdapter(ArrayAdapter.createFromResource(context, R.array.log_types,
+                android.R.layout.simple_spinner_dropdown_item));
+        spLogType.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View v, int position, long id) {
+                cbShowInstalled.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
+                filterLogs(currentSearchQuery);
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        cbNewToOld.setOnCheckedChangeListener((button, checked) -> filterLogs(currentSearchQuery));
+        cbShowInstalled.setOnCheckedChangeListener((button, checked) -> filterLogs(currentSearchQuery));
     }
 
     private void setupRecyclerView() {
-        LinearLayoutManager layoutManager = new LinearLayoutManager(context);
-        rvLogs.setLayoutManager(layoutManager);
-
-        // Create adapter with filtered list based on initialShowInstalled
-        List<LogPacket> filteredLogs = new ArrayList<>();
-        for (LogPacket log : logs) {
-            if (initialShowInstalled || !log.message.equalsIgnoreCase("installed")) {
-                filteredLogs.add(log);
-            }
-        }
-
-        logAdapter = new LogAdapter(context, filteredLogs, app);
+        rvLogs.setLayoutManager(new LinearLayoutManager(context));
+        logAdapter = new LogAdapter(context, visible, app);
         rvLogs.setAdapter(logAdapter);
     }
 
@@ -188,41 +172,18 @@ public class LogDialog extends AppCompatDialogFragment {
 
     private void filterLogs(String query) {
         currentSearchQuery = query;
-        List<LogPacket> filteredLogs = new ArrayList<>();
-        boolean showInstalled = cbShowInstalled.isChecked();
-
+        String needle = query.toLowerCase(java.util.Locale.ROOT);
+        int type = spLogType.getSelectedItemPosition();
+        visible.clear();
         for (LogPacket log : logs) {
-            boolean matchesSearch = query.isEmpty() ||
-                    log.message.toLowerCase().contains(query.toLowerCase()) ||
-                    log.category.toLowerCase().contains(query.toLowerCase());
-            boolean matchesInstalledFilter = showInstalled ||
-                    !log.message.equalsIgnoreCase("installed");
-
-            if (matchesSearch && matchesInstalledFilter) {
-                filteredLogs.add(log);
-            }
+            if (type > 0 && log.type != type) continue;
+            if (type <= 0 && log.type == DEPLOY && !cbShowInstalled.isChecked()) continue;
+            if (needle.isEmpty() || log.message.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                    || log.category.toLowerCase(java.util.Locale.ROOT).contains(needle))
+                visible.add(log);
         }
-
-        logAdapter = new LogAdapter(context, filteredLogs, app);
-        rvLogs.setAdapter(logAdapter);
-    }
-
-    private void sortLogsByDate(boolean newestToOldest) {
-        if (newestToOldest) {
-            Collections.sort(logs, new Comparator<LogPacket>() {
-                @Override
-                public int compare(LogPacket log1, LogPacket log2) {
-                    return Long.compare(log2.time, log1.time);
-                }
-            });
-        } else {
-            Collections.sort(logs, new Comparator<LogPacket>() {
-                @Override
-                public int compare(LogPacket log1, LogPacket log2) {
-                    return Long.compare(log1.time, log2.time);
-                }
-            });
-        }
+        Comparator<LogPacket> byDate = Comparator.comparingLong(log -> log.time);
+        visible.sort(cbNewToOld.isChecked() ? byDate.reversed() : byDate);
         logAdapter.notifyDataSetChanged();
     }
 
