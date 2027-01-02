@@ -25,6 +25,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -416,7 +417,12 @@ public final class GlobalLogsActivity extends ActivityBase {
 
     private void showEntry(GlobalLogEntry row) {
         LinearLayout content = dialogContent();
+        // The app header replaces the redundant page title in the detail dialog.
+        content.setPadding(content.getPaddingLeft(), content.getPaddingLeft(),
+                content.getPaddingRight(), content.getPaddingBottom());
+        ViewCompat.setAccessibilityPaneTitle(content, row.appLabel);
         View header = LayoutInflater.from(this).inflate(R.layout.global_log_header, content, false);
+        ViewCompat.setAccessibilityHeading(header.findViewById(R.id.global_log_app), true);
         bindHeader(header.findViewById(R.id.global_log_app),
                 header.findViewById(R.id.global_log_package),
                 header.findViewById(R.id.global_log_icon), row);
@@ -435,7 +441,7 @@ public final class GlobalLogsActivity extends ActivityBase {
             appendDetailText(content, getString(R.string.global_logs_original_line,
                     value(row.original, row.originalTruncated)));
         if (hasField(fields, FIELD_TIME)) appendDetailText(content, time(row));
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.menu_global_logs)
+        new MaterialAlertDialogBuilder(this)
                 .setView(scrollContent(content))
                 .setPositiveButton(android.R.string.ok, null).show();
     }
