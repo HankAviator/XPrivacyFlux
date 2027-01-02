@@ -206,7 +206,7 @@ public class ReportCommand extends CallCommandHandler {
                 Notification.Builder builder = new Notification.Builder(ctx);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     builder.setChannelId(cChannelName);
-                builder.setSmallIcon(android.R.drawable.ic_dialog_info);
+                builder.setSmallIcon(R.drawable.ic_cat_leaf_monochrome);
                 builder.setContentTitle(resources.getString(R.string.msg_usage, group));
                 builder.setContentText(pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)));
                 if (BuildConfig.DEBUG)
@@ -235,7 +235,7 @@ public class ReportCommand extends CallCommandHandler {
                 Notification.Builder builder = new Notification.Builder(ctx);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     builder.setChannelId(cChannelName);
-                builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
+                builder.setSmallIcon(R.drawable.ic_cat_leaf_monochrome);
                 builder.setContentTitle(resources.getString(R.string.msg_exception, hookid));
                 builder.setContentText(pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)));
 

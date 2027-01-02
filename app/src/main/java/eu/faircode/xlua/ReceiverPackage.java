@@ -78,7 +78,7 @@ public class ReceiverPackage extends BroadcastReceiver {
                         Notification.Builder builder = new Notification.Builder(ctx);
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                             builder.setChannelId(XLegacyCore.cChannelName);
-                        builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
+                        builder.setSmallIcon(R.drawable.ic_cat_leaf_monochrome);
                         builder.setContentTitle(resources.getString(R.string.msg_review_settings));
                         builder.setContentText(pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)));
 
