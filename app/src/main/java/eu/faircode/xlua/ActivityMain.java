@@ -503,6 +503,13 @@ public class ActivityMain extends ActivityBase {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && fragmentMain != null)
+            fragmentMain.trimUiCaches();
+    }
+
+    @Override
     protected void onDestroy() {
         View bar = findViewById(R.id.bottom_app_filter);
         if (bar != null) bar.animate().withEndAction(null).cancel();

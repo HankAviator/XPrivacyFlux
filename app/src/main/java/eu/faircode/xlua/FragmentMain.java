@@ -94,6 +94,8 @@ public class FragmentMain extends Fragment implements ILoader {
     private Group grpApplication;
     private SwipeRefreshLayout swipeRefresh;
     private AdapterApp rvAdapter;
+    private RecyclerView appList;
+    private static final int APP_ROW_CACHE_SIZE = 4;
 
     //Filter what apps to show not needed for us
     private AdapterApp.enumShow show = AdapterApp.enumShow.none;
@@ -132,13 +134,14 @@ public class FragmentMain extends Fragment implements ILoader {
 
         // Initialize app list
         RecyclerView rvApplication = main.findViewById(R.id.rvApplication);
+        appList = rvApplication;
         ((ActivityMain) requireActivity()).bindAppFilterBar(rvApplication);
 
         // The RecyclerView itself never changes size while rows expand/collapse.
         // Keeping its dimensions fixed avoids a full parent measure during flings.
         rvApplication.setHasFixedSize(true);
         rvApplication.setItemAnimator(null);
-        rvApplication.setItemViewCacheSize(12);
+        rvApplication.setItemViewCacheSize(APP_ROW_CACHE_SIZE);
         rvApplication.setDrawingCacheEnabled(false);
         rvApplication.setVerticalScrollBarEnabled(true);
         rvApplication.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
@@ -158,7 +161,7 @@ public class FragmentMain extends Fragment implements ILoader {
 
         llm.setAutoMeasureEnabled(true);
         rvApplication.setLayoutManager(llm);
-        llm.setInitialPrefetchItemCount(6);
+        llm.setInitialPrefetchItemCount(4);
         rvAdapter = new AdapterApp(getActivity(), this, warn);
         rvApplication.setAdapter(rvAdapter);
 
@@ -207,6 +210,7 @@ public class FragmentMain extends Fragment implements ILoader {
     @Override
     public void onResume() {
         super.onResume();
+        if (appList != null) appList.setItemViewCacheSize(APP_ROW_CACHE_SIZE);
         IntentFilter ifPackage = new IntentFilter();
         ifPackage.addAction(Intent.ACTION_PACKAGE_ADDED);
         ifPackage.addAction(Intent.ACTION_PACKAGE_CHANGED);
@@ -271,13 +275,42 @@ public class FragmentMain extends Fragment implements ILoader {
         btnRestrict.setEnabled(selected != null && selected.name != null);
     }
 
+    /** UI-hidden callback: drop only recreatable offscreen views and permission lookups. */
+    void trimUiCaches() {
+        if (appList != null) {
+            appList.setItemViewCacheSize(0);
+            appList.getRecycledViewPool().clear();
+        }
+        if (rvAdapter != null) rvAdapter.trimUiCaches();
+    }
+
     @Override
     public void onDestroyView() {
         if (filterPanel != null && filterPanel.getParent() instanceof ViewGroup)
             android.transition.TransitionManager.endTransitions((ViewGroup) filterPanel.getParent());
-        if (spGroup != null)
+        if (spGroup != null) {
             ((eu.faircode.xlua.ui.dashboard.DashboardSelector) spGroup).dismissPopup();
+            spGroup.setOnItemSelectedListener(null);
+            spGroup.setAdapter(null);
+        }
+        if (appList != null) {
+            appList.setAdapter(null);
+            appList.getRecycledViewPool().clear();
+            appList = null;
+        }
+        if (rvAdapter != null) {
+            rvAdapter.dispose();
+            rvAdapter = null;
+        }
+        if (getActivity() != null)
+            LoaderManager.getInstance(getActivity()).destroyLoader(ActivityMain.LOADER_DATA);
         filterPanel = null;
+        spGroup = null;
+        spAdapter = null;
+        pbApplication = null;
+        btnRestrict = null;
+        grpApplication = null;
+        swipeRefresh = null;
         dataLoaded = false;
         super.onDestroyView();
     }
@@ -293,6 +326,7 @@ public class FragmentMain extends Fragment implements ILoader {
 
     @Override
     public void loadData() {
+        if (rvAdapter == null || getActivity() == null) return;
         LoaderManager manager = getActivity().getSupportLoaderManager();
         manager.restartLoader(ActivityMain.LOADER_DATA, new Bundle(), dataLoaderCallbacks).forceLoad();
     }
@@ -306,6 +340,7 @@ public class FragmentMain extends Fragment implements ILoader {
 
         @Override
         public void onLoadFinished(@NonNull Loader<DataHolder> loader, DataHolder data) {
+            if (rvAdapter == null || getView() == null || data == null) return;
             if (data.exception == null) {
                 UiUtil.initTheme(getActivity(), data.theme);
                 replacingGroups = true;
