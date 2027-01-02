@@ -59,11 +59,18 @@ jobs:
           metadata="$dir/output-metadata.json"
           jq -e '.applicationId == "io.github.hankaviator.xprivacyflux" and (.elements | length == 1)' "$metadata" >/dev/null
           version=$(jq -er '.elements[0].versionName' "$metadata")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          head=$(git rev-parse HEAD)
+          short_sha=${head:0:7}
+          release_version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          [[ "$version" == "$release_version-debug-$short_sha" ]]
           apk=$(jq -er '.elements[0].outputFile' "$metadata")
           [[ "$apk" == app-debug.apk && -f "$dir/$apk" ]]
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$dir/$apk"
-          name="XPrivacyFlux-$version-${GITHUB_SHA:0:8}-debug"
+          badging=$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$dir/$apk")
+          installed_version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+          [[ "$installed_version" == "$version" ]]
+          echo "Verified installed debug version: $installed_version"
+          name="XPrivacyFlux-$version"
           mkdir dist-debug
           cp "$dir/$apk" "dist-debug/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
