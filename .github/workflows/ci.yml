@@ -25,12 +25,12 @@ jobs:
           distribution: corretto
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Test and build unsigned APK
+      - name: Lint, test and build unsigned APK
         run: |
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
           chmod +x gradlew
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          ./gradlew --no-daemon -Psmoke lintDebug testReleaseUnitTest assembleDebugAndroidTest assembleRelease
       - name: Name APK from build metadata
         id: apk
         run: |
