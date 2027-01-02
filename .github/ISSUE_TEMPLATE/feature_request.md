@@ -8,8 +8,8 @@ assignees: ''
 
 **Problem**
 
-What are you trying to do?
+<!-- What are you trying to do? -->
 
 **Desired behavior**
 
-What should change?
+<!-- What should change? -->
