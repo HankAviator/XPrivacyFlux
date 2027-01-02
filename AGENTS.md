@@ -1,3 +1,8 @@
+## LSPosed releases
+
+- When bumping the version, write `docs/releases/<version>.md` in English. Use short bullets describing what users will notice, who is affected, and any action needed. Avoid commit lists and internal implementation details.
+- Keep the title to the version alone. The workflow adds a GitHub comparison link and previews the LSPosed notes in the manual release run summary.
+
 ## Android UI and design
 
 - Use the `$material-design-3` skill for Android UI design, implementation, changes and reviews. Its pinned source is in `.agents/skills/material-design-3`. If missing, run `git submodule update --init -- .agents/skills/material-design-3`.
