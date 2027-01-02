@@ -338,6 +338,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
                                     .setMessage(context.getString(R.string.warning_bulk_check))
                                     .setDelay(10)
                                     .onConfirm(() -> {
+                                        if (disposed) return;
                                         try {
                                             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
                                             prefs.edit().putBoolean("bulkWarn", false).apply();
@@ -391,6 +392,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         }
 
         private void updateAssignments(final Context context, final AppXpPacket app, String groupName, final boolean assign) {
+            if (disposed) return;
             final String pkgName = app.packageName;
             Log.i(TAG, pkgName + " " + groupName + "=" + assign);
             final ArrayList<String> assignIds = new ArrayList<>();
@@ -527,6 +529,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
     }
 
     private void refreshApp(AppXpPacket app) {
+        if (disposed) return;
         for (int i = 0; i < filtered.size(); i++) {
             AppXpPacket current = filtered.get(i);
             if (current.uid == app.uid && Objects.equals(current.packageName, app.packageName)) {
