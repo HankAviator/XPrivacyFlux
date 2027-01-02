@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,11 +26,13 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.snackbar.Snackbar;
@@ -95,6 +98,8 @@ public final class GlobalLogsActivity extends ActivityBase {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         setContentView(R.layout.global_logs_activity);
+        findViewById(R.id.global_logs_canvas).setBackgroundColor(resolveCanvasColor(this,
+                THEME_DARK.equals(getCurrentResolvedTheme()), usesDynamicAccent()));
         setupCustomToolbar(R.id.toolbar_global_logs, R.id.app_bar_layout_global_logs,
                 R.id.global_logs_content, R.string.menu_global_logs);
         prefs = getSharedPreferences("global_logs", MODE_PRIVATE);
@@ -126,6 +131,26 @@ public final class GlobalLogsActivity extends ActivityBase {
             @Override public void afterTextChanged(Editable s) { }
         });
         load();
+    }
+
+    /**
+     * Keep the list canvas at the lowest surface level in dark mode, with cards above it.
+     * The legacy Monet theme maps both Surface and SurfaceContainer to neutral tone 20.
+     * Do not change those shared theme roles for other screens.
+     */
+    @VisibleForTesting
+    public static int resolveCanvasColor(@NonNull Context context, boolean dark, boolean monet) {
+        int surface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurface,
+                "Global logs");
+        if (!dark) return surface;
+        if (monet && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                return context.getColor(android.R.color.system_surface_container_lowest_dark);
+            // Before API 34, use the app's darker Monet background (system_neutral1_900).
+            return MaterialColors.getColor(context, android.R.attr.colorBackground, surface);
+        }
+        return MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorSurfaceContainerLowest, surface);
     }
 
     @Override protected void onSaveInstanceState(@NonNull Bundle out) {
