@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "eu.faircode.xlua"
+    namespace = "eu.faircode.xlua"
     compileSdk 37
     buildToolsVersion "37.0.0"
 
@@ -27,19 +27,19 @@ android {
     }
 
     lint {
-        checkReleaseBuilds false
-        abortOnError true
-        baseline file("lint-baseline.xml")
+        checkReleaseBuilds = false
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
     }
 
     buildFeatures {
-        buildConfig true
-        viewBinding true
+        buildConfig = true
+        viewBinding = true
     }
 
     buildTypes {
         release {
-            shrinkResources false
+            shrinkResources = false
             // XPL-EX loads hooks, Lua bridges and JSON-backed classes dynamically.
             // R8 breaks this runtime path even when the app classes are kept, so
             // release must preserve the same hook behavior as the working debug APK.
@@ -50,7 +50,7 @@ android {
         debug {
             if (project.hasProperty("smoke")) applicationIdSuffix ".smoke"
             debuggable true
-            shrinkResources false
+            shrinkResources = false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

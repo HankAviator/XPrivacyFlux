@@ -2,7 +2,7 @@ buildscript {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' } // Add JitPack repository
+        maven { url = 'https://jitpack.io' } // Add JitPack repository
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.5.1'
@@ -15,11 +15,11 @@ allprojects {
         mavenCentral()
         mavenLocal()
 
-        maven { url 'https://jitpack.io' } // Add JitPack repository
+        maven { url = 'https://jitpack.io' } // Add JitPack repository
 
-        maven { url 'https://maven.google.com' }
+        maven { url = 'https://maven.google.com' }
         maven {
-            url("https://s01.oss.sonatype.org/content/repositories/releases/")
+            url = "https://s01.oss.sonatype.org/content/repositories/releases/"
             content {
                 includeGroupByRegex("dev.rikka.*")
                 includeGroup("org.lsposed.hiddenapibypass")
