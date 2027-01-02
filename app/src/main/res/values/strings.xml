@@ -53,7 +53,7 @@
 
     <string name="menu_whats_new_button" translatable="false">What\'s new</string>
 
-    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.8.0</b><br><br>On LSPosed API 102, the module stops listening for extra package events after app setup. API 101 is still supported. Profile backups now use the existing root shell and leave SELinux enforcing.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
+    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.9.0</b><br><br>Logs can be filtered by type and sorted. Backups are validated before selected sections are restored together. Saved settings now keep LSPosed scope aligned with the hooks in use.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
     <string name="module_update_available_title">XPL-EX-NEXT update</string>
     <string name="module_update_available_message">Version %1$s is available. Download and install the signed update?</string>
 

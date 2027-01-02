@@ -7,7 +7,7 @@ import static org.junit.Assert.assertEquals;
 public class ModuleIdentityTest {
     @Test
     public void appVersionAndBridgeProtocolAreIndependent() {
-        assertEquals(177, ModuleIdentity.apkVersionCode());
+        assertEquals(178, ModuleIdentity.apkVersionCode());
         assertEquals("1.5.5", ModuleIdentity.bridgeProtocolVersion());
     }
 }
