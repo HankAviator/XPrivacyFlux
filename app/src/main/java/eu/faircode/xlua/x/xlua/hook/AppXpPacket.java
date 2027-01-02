@@ -208,6 +208,12 @@ public class AppXpPacket implements IParcelType, IJsonType, Parcelable, IAssignL
             this.onAssign = onAssign;
     }
 
+    /** Release a recycled row without clearing a newer owner's listener. */
+    public void clearListener(IAssignListener expected) {
+        if (this.onAssign == expected)
+            this.onAssign = null;
+    }
+
     /*@Override
     public void updateAssigned(
             Context context,

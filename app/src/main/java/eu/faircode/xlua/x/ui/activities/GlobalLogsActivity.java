@@ -4,7 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.signature.ObjectKey;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -52,6 +53,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import eu.faircode.xlua.ActivityBase;
+import eu.faircode.xlua.GlideApp;
+import eu.faircode.xlua.x.ui.core.UserClientAppContext;
 import eu.faircode.xlua.R;
 import eu.faircode.xlua.x.xlua.commands.query.GetGlobalLogsCommand;
 import eu.faircode.xlua.x.xlua.log.GlobalLogEntry;
@@ -80,7 +83,9 @@ public final class GlobalLogsActivity extends ActivityBase {
     private int generation;
 
     private List<GlobalLogEntry> loaded = new ArrayList<>();
-    private Map<String, Drawable.ConstantState> appIcons = new HashMap<>();
+    // Keep only small resource IDs; decode icons lazily for visible rows.
+    private Map<String, Integer> appIcons = new HashMap<>();
+    private ObjectKey iconGeneration = new ObjectKey(java.util.UUID.randomUUID());
     private List<GlobalLogEntry> visible = new ArrayList<>();
     private TextInputEditText search;
     private TextView summary, status;
@@ -167,6 +172,7 @@ public final class GlobalLogsActivity extends ActivityBase {
         unavailable = false;
         loaded = new ArrayList<>();
         appIcons = new HashMap<>();
+        iconGeneration = new ObjectKey(java.util.UUID.randomUUID());
         limited = false;
         applyFilters();
         Context context = getApplicationContext();
@@ -174,8 +180,8 @@ public final class GlobalLogsActivity extends ActivityBase {
             List<GlobalLogEntry> rows = GetGlobalLogsCommand.get(context, includeOriginal);
             boolean capped = rows != null && rows.size() > GlobalLogEntry.LIMIT;
             List<GlobalLogEntry> labeled = new ArrayList<>();
-            // Resolve one icon per package off the UI thread, not once per recycled row.
-            Map<String, Drawable.ConstantState> icons = new HashMap<>();
+            // Resolve one resource ID per package off the UI thread. No full-size drawables.
+            Map<String, Integer> icons = new HashMap<>();
             if (rows != null) {
                 Map<String, String> labels = new HashMap<>();
                 PackageManager pm = context.getPackageManager();
@@ -186,13 +192,7 @@ public final class GlobalLogsActivity extends ActivityBase {
                         try {
                             ApplicationInfo info = pm.getApplicationInfo(row.packageName, 0);
                             label = pm.getApplicationLabel(info).toString();
-                            try {
-                                Drawable icon = pm.getApplicationIcon(info);
-                                if (icon != null && icon.getConstantState() != null)
-                                    icons.put(row.packageName, icon.getConstantState());
-                            } catch (RuntimeException ignored) {
-                                // Keep the resolved label even if the package's icon is unavailable.
-                            }
+                            if (info.icon > 0) icons.put(row.packageName, info.icon);
                         } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
                             label = row.packageName;
                         }
@@ -423,17 +423,21 @@ public final class GlobalLogsActivity extends ActivityBase {
     private void bindHeader(TextView app, TextView packageView, ImageView icon, GlobalLogEntry row) {
         app.setText(row.appLabel);
         packageView.setText(row.packageName);
-        Drawable.ConstantState state = appIcons.get(row.packageName);
-        // Never attach the same Drawable instance to multiple recycled ImageViews.
-        if (state != null) {
-            try {
-                icon.setImageDrawable(state.newDrawable().mutate());
-                return;
-            } catch (RuntimeException ignored) {
-                // A package can disappear while the loaded snapshot remains visible.
-            }
+        Integer resource = appIcons.get(row.packageName);
+        if (resource == null) {
+            GlideApp.with(this).clear(icon);
+            icon.setImageResource(android.R.drawable.sym_def_app_icon);
+        } else {
+            int size = Math.max(1, icon.getLayoutParams().width);
+            GlideApp.with(this)
+                    .load(UserClientAppContext.getIconUriFromAndroidResource(row.packageName, resource))
+                    .signature(iconGeneration)
+                    .placeholder(android.R.drawable.sym_def_app_icon)
+                    .error(android.R.drawable.sym_def_app_icon)
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .override(size, size)
+                    .into(icon);
         }
-        icon.setImageResource(android.R.drawable.sym_def_app_icon);
     }
 
     private String time(GlobalLogEntry row) {
@@ -466,9 +470,12 @@ public final class GlobalLogsActivity extends ActivityBase {
             appendDetailText(content, getString(R.string.global_logs_original_line,
                     value(row.original, row.originalTruncated)));
         if (hasField(fields, FIELD_TIME)) appendDetailText(content, time(row));
+        ImageView detailIcon = header.findViewById(R.id.global_log_icon);
         new MaterialAlertDialogBuilder(this)
                 .setView(scrollContent(content))
-                .setPositiveButton(android.R.string.ok, null).show();
+                .setPositiveButton(android.R.string.ok, null)
+                .setOnDismissListener(dialog ->
+                        GlideApp.with(getApplicationContext()).clear(detailIcon)).show();
     }
 
     private void appendDetailText(LinearLayout content, CharSequence text) {
@@ -479,9 +486,29 @@ public final class GlobalLogsActivity extends ActivityBase {
         content.addView(view, params);
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        if (list != null) list.setItemViewCacheSize(2);
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && list != null) {
+            list.setItemViewCacheSize(0);
+            list.getRecycledViewPool().clear();
+        }
+    }
+
     @Override protected void onDestroy() {
         generation++;
         main.removeCallbacks(filterTask);
+        if (list != null) {
+            list.setAdapter(null);
+            list.getRecycledViewPool().clear();
+        }
+        appIcons.clear();
+        loaded = new ArrayList<>();
+        visible = new ArrayList<>();
         worker.shutdown();
         pendingExport = null;
         super.onDestroy();
@@ -537,6 +564,13 @@ public final class GlobalLogsActivity extends ActivityBase {
             boolean displayed = hasField(fields, field);
             view.setText(displayed ? text : "");
             view.setVisibility(displayed ? View.VISIBLE : View.GONE);
+        }
+
+        @Override public void onViewRecycled(@NonNull Holder holder) {
+            GlideApp.with(getApplicationContext()).clear(holder.icon);
+            holder.icon.setImageDrawable(null);
+            holder.itemView.setOnClickListener(null);
+            super.onViewRecycled(holder);
         }
 
         @Override public int getItemCount() { return visible.size(); }

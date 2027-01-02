@@ -119,6 +119,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
     private final Map<String, Boolean> expanded = new HashMap<>();
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean disposed;
 
     public class ViewHolder extends RecyclerView.ViewHolder
             implements
@@ -135,6 +136,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         final RecyclerView rvGroup;
         final Group grpExpanded;
         AdapterGroup adapter;
+        private AppXpPacket boundApp;
 
         ViewHolder(View itemView) {
             super(itemView);
@@ -162,6 +164,19 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
             grpExpanded = itemView.findViewById(R.id.grpExpanded);
 
             //fragmentLoader.
+        }
+
+        private void releaseBoundApp() {
+            if (boundApp != null) {
+                boundApp.clearListener(this);
+                boundApp = null;
+            }
+            releaseGroups();
+        }
+
+        private void releaseGroups() {
+            rvGroup.setAdapter(null);
+            adapter = null;
         }
 
         private void wire() {
@@ -370,6 +385,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
             int position = getBindingAdapterPosition();
             if (position == RecyclerView.NO_POSITION || position >= filtered.size()) return;
             AppXpPacket app = filtered.get(position);
+            if (app != boundApp) return;
             updateAssignments(context, app, groupName, assign);
             notifyItemChanged(getAdapterPosition());
         }
@@ -461,26 +477,27 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
             grpExpanded.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
             if (isExpanded) {
                 bindGroups(app);
-            } else if (rvGroup.getAdapter() != null) {
-                // A recycled collapsed row must not prefetch the previous app's groups.
-                rvGroup.setAdapter(null);
+            } else if (adapter != null) {
+                // Drop the detached adapter too: it owns the previous app and hook groups.
+                releaseGroups();
             }
         }
 
         // Group construction reads settings and sorts hundreds of hooks. Do it only
         // for visible details, both on direct expansion and when rebinding an open row.
         private void bindGroups(AppXpPacket app) {
-            if (adapter == null) {
+            if (rvGroup.getLayoutManager() == null) {
                 rvGroup.setHasFixedSize(false);
                 rvGroup.setItemAnimator(null);
-                rvGroup.setItemViewCacheSize(4);
+                rvGroup.setItemViewCacheSize(2);
                 rvGroup.setNestedScrollingEnabled(false);
                 LinearLayoutManager llm = new LinearLayoutManager(itemView.getContext());
-                llm.setInitialPrefetchItemCount(4);
+                llm.setInitialPrefetchItemCount(2);
                 rvGroup.setLayoutManager(llm);
-                adapter = new AdapterGroup(fragmentLoader);
                 rvGroup.addItemDecoration(GroupHelper.createGroupDivider(itemView.getContext()));
             }
+            if (adapter == null)
+                adapter = new AdapterGroup(fragmentLoader);
             List<XHook> selectedHooks = new ArrayList<>();
             List<XHook> universalGamingSpoofHooks = new ArrayList<>();
             for (XHook hook : hooks) {
@@ -881,6 +898,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
 
             @Override
             protected void publishResults(CharSequence query, FilterResults result) {
+                if (disposed) return;
                 final List<AppXpPacket> apps = (result.values == null
                         ? new ArrayList<AppXpPacket>()
                         : (List<AppXpPacket>) result.values);
@@ -990,9 +1008,37 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) { return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.app, parent, false)); }
 
     @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        holder.unWire();
+        holder.releaseBoundApp();
+        GlideApp.with(holder.itemView.getContext().getApplicationContext()).clear(holder.ivIcon);
+        holder.ivIcon.setImageDrawable(null);
+        super.onViewRecycled(holder);
+    }
+
+    void trimUiCaches() {
+        permissionCache.clear();
+    }
+
+    /** Called only when the owning view is destroyed; let accepted writes finish. */
+    void dispose() {
+        disposed = true;
+        executor.shutdown();
+        all = java.util.Collections.emptyList();
+        filtered = new ArrayList<>();
+        hooks = new ArrayList<>();
+        expanded.clear();
+        permissionCache.clear();
+    }
+
+    @Override
     public void onBindViewHolder(final ViewHolder holder, int position) {
         holder.unWire();
         AppXpPacket app = filtered.get(position);
+        if (holder.boundApp != app) {
+            holder.releaseBoundApp();
+            holder.boundApp = app;
+        }
         app.setListener(holder);
 
         Resources resources = holder.itemView.getContext().getResources();
