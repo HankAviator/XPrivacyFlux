@@ -2,7 +2,7 @@
 name: Feature request
 about: Suggest an improvement to XPrivacyFlux
 title: ''
-labels: enhancement
+type: Feature
 assignees: ''
 ---
 
