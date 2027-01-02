@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- New strings use the English fallback until translations are contributed. -->
+    <string name="menu_global_logs">Global logs</string>
+    <string name="global_logs_search">Search app, hook or visible value</string>
+    <string name="global_logs_snapshot">Latest recorded result per app and hook.</string>
+    <string name="global_logs_summary">Latest report per app and hook · %1$d of %2$d</string>
+    <string name="global_logs_summary_limited">Latest report per app and hook · %1$d of %2$d (latest 500 only)</string>
+    <string name="global_logs_loading">Loading latest results…</string>
+    <string name="global_logs_unavailable">Logs unavailable. Make sure the module bridge is active and updated, then refresh.</string>
+    <string name="global_logs_empty">No usage results recorded yet. Only reported hook uses appear here.</string>
+    <string name="global_logs_no_matches">No results match the search or filters.</string>
+    <string name="global_logs_reset_filters">Reset filters</string>
+    <string name="global_logs_refresh">Refresh</string>
+    <string name="global_logs_filters">Filters</string>
+    <string name="global_logs_fields">Visible fields</string>
+    <string name="global_logs_export">Export results</string>
+    <string name="global_logs_about">About global logs</string>
+    <string name="global_logs_explanation">This is the latest reported result for each app and hook in your Android user, not a record of every invocation. Only existing usage reports are read. Some hooks do not report values. Reports can be replaced or removed with assignments. Up to 500 most recent records are loaded; filters and export apply to that snapshot. Long values are limited to 4,096 characters and marked when truncated.</string>
+    <string name="global_logs_time_range">Time range</string>
+    <string name="global_logs_all_time">Any time</string>
+    <string name="global_logs_last_day">Last 24 hours</string>
+    <string name="global_logs_last_week">Last 7 days</string>
+    <string name="global_logs_captured_only">Only results with a captured value</string>
+    <string name="global_logs_field_time">Last reported use</string>
+    <string name="global_logs_field_effective">Reported return value</string>
+    <string name="global_logs_field_original">Original value (sensitive)</string>
+    <string name="global_logs_fields_explanation">App and hook names always appear. Original values may contain private information.</string>
+    <string name="global_logs_original_line">Original value: %1$s</string>
+    <string name="global_logs_value_unavailable">Not captured (or nil)</string>
+    <string name="global_logs_value_empty">Empty string</string>
+    <string name="global_logs_value_truncated">%1$s\n[truncated]</string>
+    <string name="global_logs_export_warning">Export %1$d matching records and their visible fields as JSON? Reports may contain sensitive data. Choose a trusted storage location; no file is shared automatically.</string>
+    <string name="global_logs_export_original_warning">Original values are included and may contain private identifiers or other unmodified data.</string>
+    <string name="global_logs_export_success">Global logs exported.</string>
+    <string name="global_logs_export_failed">Could not complete the export. Please try again.</string>
+    <string name="global_logs_export_expired">The export snapshot is no longer available. Please retry.</string>
+    <string name="global_logs_apply">Apply</string>
+</resources>

@@ -38,6 +38,7 @@ import eu.faircode.xlua.x.xlua.commands.query.GetAppsCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetAssignedHooksExCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetAssignedHooksLegacyCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetAssignmentsCommand;
+import eu.faircode.xlua.x.xlua.commands.query.GetGlobalLogsCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetConfigsCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetHooksCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetSettingsExCommand;
@@ -87,6 +88,7 @@ public class GlobalCommandBridge {
                 .registerQuery(GetHooksCommand.class, true)
 
                 .registerQuery(GetAssignmentsCommand.class, true)
+                .registerQuery(GetGlobalLogsCommand.class)
 
                 .registerQuery(GetConfigsCommand.class, true)
 

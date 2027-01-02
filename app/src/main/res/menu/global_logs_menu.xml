@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/global_logs_action_filter" android:title="@string/global_logs_filters"
+        android:icon="@drawable/ic_global_log_filter" app:showAsAction="ifRoom" />
+    <item android:id="@+id/global_logs_action_refresh" android:title="@string/global_logs_refresh"
+        app:showAsAction="never" />
+    <item android:id="@+id/global_logs_action_fields" android:title="@string/global_logs_fields"
+        app:showAsAction="never" />
+    <item android:id="@+id/global_logs_action_export" android:title="@string/global_logs_export"
+        app:showAsAction="never" />
+    <item android:id="@+id/global_logs_action_info" android:title="@string/global_logs_about"
+        app:showAsAction="never" />
+</menu>

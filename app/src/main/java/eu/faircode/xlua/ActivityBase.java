@@ -156,11 +156,11 @@ public class ActivityBase extends AppCompatActivity {
         int color = barAccent();
         int[] ids = {R.id.toolbar, R.id.toolbar_advanced, R.id.toolbar_settings,
                 R.id.toolbar_hooks, R.id.toolbar_config, R.id.toolbar_cpu,
-                R.id.toolbar_database, R.id.toolbar_help, R.id.app_bar_layout,
+                R.id.toolbar_database, R.id.toolbar_help, R.id.toolbar_global_logs, R.id.app_bar_layout,
                 R.id.app_bar_layout_advanced, R.id.app_bar_layout_settings,
                 R.id.app_bar_layout_hooks, R.id.app_bar_layout_config,
                 R.id.app_bar_layout_cpu, R.id.app_bar_layout_database,
-                R.id.app_bar_layout_help, R.id.drawer_header_spacer};
+                R.id.app_bar_layout_help, R.id.app_bar_layout_global_logs, R.id.drawer_header_spacer};
         for (int id : ids) {
             View view = findViewById(id);
             if (view != null) view.setBackgroundColor(color);
