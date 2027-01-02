@@ -67,6 +67,7 @@ import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.data.PrefManager;
 import eu.faircode.xlua.x.ui.FileDialogUtils;
 import eu.faircode.xlua.x.ui.activities.HooksExActivity;
+import eu.faircode.xlua.x.ui.activities.GlobalLogsActivity;
 import eu.faircode.xlua.x.ui.activities.AdvancedSettingsActivity;
 import eu.faircode.xlua.x.ui.activities.SettingsExActivity;
 import eu.faircode.xlua.x.ui.core.UserClientAppContext;
@@ -252,6 +253,9 @@ public class ActivityMain extends ActivityBase {
             }
         }));
 
+
+        drawerArray.add(new DrawerItem(this, R.string.menu_global_logs, item ->
+                startActivity(new Intent(ActivityMain.this, GlobalLogsActivity.class))));
 
         // Add after other drawer items
         drawerArray.add(new DrawerItem(this, R.string.menu_import_settings, new DrawerItem.IListener() {
