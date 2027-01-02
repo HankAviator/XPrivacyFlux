@@ -15,6 +15,7 @@ import androidx.fragment.app.FragmentManager;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.BufferedReader;
 import java.io.FileOutputStream;
@@ -156,21 +157,41 @@ public class ConfUtils {
      */
     @Nullable
     public static XPConfig readConfigFromUri(@NonNull Context context, @NonNull Uri uri) {
-        try {
-            InputStream inputStream = context.getContentResolver().openInputStream(uri);
+        try (InputStream inputStream = context.getContentResolver().openInputStream(uri)) {
             if (inputStream == null) return null;
-
-            StringBuilder stringBuilder = new StringBuilder();
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(inputStream, StandardCharsets.UTF_8));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                stringBuilder.append(line);
+            StringBuilder contents = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null)
+                    contents.append(line).append('\n');
             }
 
-            inputStream.close();
-            return XPConfig.fromJsonString(stringBuilder.toString());
+            // Unlike XPConfig.fromJsonString(), this import boundary must fail closed instead
+            // of returning an empty/partially decoded config when a user selects the wrong file.
+            JSONTokener tokener = new JSONTokener(contents.toString());
+            Object data = tokener.nextValue();
+            if (!(data instanceof JSONObject) || tokener.nextClean() != 0) return null;
+            JSONObject object = (JSONObject) data;
+            Object name = object.opt(XPConfig.FIELD_NAME);
+            if (!(name instanceof String) || ((String) name).trim().isEmpty()) return null;
 
+            // Both the existing exported stringified fields and native object/array fields
+            // are supported. Validate their containers before XPConfig's tolerant decoding.
+            String settings = object.optString(XPConfig.FIELD_SETTINGS, "");
+            if (!settings.isEmpty()) new JSONObject(settings);
+            String hooks = object.optString(XPConfig.FIELD_HOOKS, "");
+            if (!hooks.isEmpty()) {
+                JSONArray entries = new JSONArray(hooks);
+                for (int i = 0; i < entries.length(); i++) {
+                    if (!(entries.opt(i) instanceof String) || entries.getString(i).trim().isEmpty())
+                        return null;
+                }
+            }
+
+            XPConfig config = new XPConfig();
+            config.fromJSONObject(object);
+            return config;
         } catch (Exception e) {
             Log.e(TAG, "Error reading config from URI: " + uri, e);
             return null;

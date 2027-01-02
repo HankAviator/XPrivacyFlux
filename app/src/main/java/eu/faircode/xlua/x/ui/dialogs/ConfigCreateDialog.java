@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.R;
@@ -56,6 +57,14 @@ public class ConfigCreateDialog extends AppCompatDialogFragment {
     private SharedRegistry sharedRegistry = new SharedRegistry();
 
     private IDialogEventFinishObject<XPConfig> onFinish;
+    private Function<XPConfig, A_CODE> storeConfig = cfg -> XPacket.push(Process.myUid(), cfg)
+            .callRes(context, PutConfigCommand.COMMAND_NAME);
+
+    // Keep storage at the boundary so isolated UI tests can exercise submission without the system bridge.
+    ConfigCreateDialog setConfigStore(Function<XPConfig, A_CODE> store) {
+        this.storeConfig = store;
+        return this;
+    }
     private FlexboxLayout flexTags;
     private final List<String> selectedTags = new ArrayList<>();
 
@@ -329,8 +338,7 @@ public class ConfigCreateDialog extends AppCompatDialogFragment {
                                 if(sharedRegistry.isChecked(SharedRegistry.STATE_TAG_HOOKS, hookId))
                                     cfg.hooks.add(hookId);
 
-                            A_CODE res = XPacket.push(Process.myUid(), cfg)
-                                    .callRes(context, PutConfigCommand.COMMAND_NAME);
+                            A_CODE res = storeConfig.apply(cfg);
                             if(DebugUtil.isDebug())
                                 Log.d(TAG, "Sent Config: " + Str.noNL(cfg) + " Is Known: " + isKnownConfig + " Bundle Result=" + res.name());
 
