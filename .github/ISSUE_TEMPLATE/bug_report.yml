@@ -1,46 +1,26 @@
 name: Bug report
-description: Report an XPrivacyFlux problem with steps to reproduce it
+description: Report an XPrivacyFlux problem
+labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Check the [FAQ](https://github.com/HankAviator/XPrivacyFlux/blob/master/FAQ.md) first. Reports are public. Remove personal data and never upload a full backup.
-  - type: input
-    id: version
-    attributes:
-      label: XPrivacyFlux version and install source
-      placeholder: Release version or dev commit
-    validations:
-      required: true
+      value: "Check [troubleshooting](https://github.com/HankAviator/XPrivacyFlux/blob/master/docs/troubleshooting.md) first. Reports are public; redact personal data and secrets. Never attach a full backup."
   - type: textarea
     id: environment
     attributes:
-      label: Device and framework
-      description: Include Android version, ROM, device model, LSPosed build, root manager and injection method.
-    validations:
-      required: true
-  - type: textarea
-    id: setup
-    attributes:
-      label: Affected app, settings and scope
-      description: Include the target version, relevant hooks and whether System Framework and the target were selected. For imports, list the selected sections and replacement option.
+      label: Environment
+      description: XPrivacyFlux version (including debug hash, if any), Android/ROM and device, LSPosed version/API, root manager and injection method.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Steps to reproduce
-      description: Include any reboot or target app restart and the last working version if known.
-    validations:
-      required: true
-  - type: textarea
-    id: result
-    attributes:
-      label: Expected and actual results
-      description: Include the exact error message and what changed after retrying or disabling the module.
+      label: Steps and results
+      description: Steps, expected vs actual behavior, affected app/version and relevant settings or scope (if applicable).
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: Redacted logs or screenshots
-      description: Include only the relevant lines. For visual issues, mention theme, Monet and font size.
+      label: Redacted logs or screenshots (optional)
+      description: Only relevant evidence, including the error message if available.
