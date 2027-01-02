@@ -1,3 +1,8 @@
+## Branches
+
+- Use `dev` for general development, fixes and testing. Keep `master` for releases.
+- When asked to publish a new version, validate the release on `dev`, then switch to `master` and run `git rebase dev`. Verify the release commit and publish from `master`. Return to `dev` for further work.
+
 ## LSPosed releases
 
 - When bumping the version, write `docs/releases/<version>.md` in English. Use short bullets describing what users will notice, who is affected, and any action needed. Avoid commit lists and internal implementation details.
