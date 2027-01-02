@@ -224,10 +224,10 @@ public class SettingsSearchAdapter extends BaseAdapter implements Filterable {
                 List<SettingHolder> filteredList = new ArrayList<>();
                 String filterPattern = IdentifierCase.fold(constraint.toString()).trim();
                 for (SettingHolder setting : originalSettings) {
-                    if (    IdentifierCase.fold(setting.getNameNice()).contains(filterPattern) ||
-                            IdentifierCase.fold(setting.getName()).contains(filterPattern) ||
-                            Str.contains(setting.getDescription(), filterPattern, true) ||
-                    Str.contains(setting.getContainerName(), filterPattern, true)) {
+                    if (IdentifierCase.containsFolded(setting.getNameNice(), filterPattern) ||
+                            IdentifierCase.containsFolded(setting.getName(), filterPattern) ||
+                            IdentifierCase.containsFolded(setting.getDescription(), filterPattern) ||
+                            IdentifierCase.containsFolded(setting.getContainerName(), filterPattern)) {
                         filteredList.add(setting);
                     }
                 }

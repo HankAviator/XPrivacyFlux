@@ -10,6 +10,11 @@ public final class IdentifierCase {
         return value == null ? null : value.toLowerCase(Locale.ROOT);
     }
 
+    /** Match a search field against an already Locale.ROOT-folded query. */
+    public static boolean containsFolded(String value, String foldedQuery) {
+        return value != null && foldedQuery != null && fold(value).contains(foldedQuery);
+    }
+
     public static boolean inCollection(String identifier, String collection) {
         return identifier != null && collection != null
                 && fold(identifier).startsWith(fold(collection) + ".");

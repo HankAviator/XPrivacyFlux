@@ -315,8 +315,9 @@ public class ConfUtils {
     public static boolean writeConfigToUri(@NonNull Context context, @NonNull Uri uri,
                                            @NonNull XPConfig config) {
         try {
+            // Providers may not truncate in "w" mode; stale bytes make JSON imports invalid.
             ParcelFileDescriptor pfd = context.getContentResolver()
-                    .openFileDescriptor(uri, "w");
+                    .openFileDescriptor(uri, "wt");
             if (pfd == null) return false;
             FileOutputStream fileOutputStream =
                     new FileOutputStream(pfd.getFileDescriptor());

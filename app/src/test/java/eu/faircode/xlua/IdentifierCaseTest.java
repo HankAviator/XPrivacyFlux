@@ -18,6 +18,11 @@ public class IdentifierCaseTest {
             assertTrue(IdentifierCase.isInterceptGroup("INTERCEPT.Location"));
             assertFalse(IdentifierCase.isInterceptGroup("INTERCEPTION.Location"));
             assertEquals("device_id", IdentifierCase.groupResourceSuffix("Device.ID"));
+            String query = IdentifierCase.fold("Identifier");
+            assertTrue(IdentifierCase.containsFolded("Device Model Identifier", query));
+            assertTrue(IdentifierCase.containsFolded("Identifier Inventory", query));
+            assertFalse(IdentifierCase.containsFolded(null, query));
+            assertFalse(IdentifierCase.containsFolded("Device model", query));
         } finally {
             Locale.setDefault(previous);
         }

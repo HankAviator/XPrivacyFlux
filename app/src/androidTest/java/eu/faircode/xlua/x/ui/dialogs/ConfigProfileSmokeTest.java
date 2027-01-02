@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import eu.faircode.xlua.R;
 import eu.faircode.xlua.x.ui.activities.AdvancedSettingsActivity;
 import eu.faircode.xlua.x.ui.adapters.SettingSmallAdapter;
+import eu.faircode.xlua.x.ui.adapters.SettingsSearchAdapter;
 import eu.faircode.xlua.x.ui.core.UserClientAppContext;
 import eu.faircode.xlua.x.ui.core.view_registry.SharedRegistry;
 import eu.faircode.xlua.x.ui.fragments.ConfUtils;
@@ -47,6 +49,8 @@ import eu.faircode.xlua.x.xlua.configs.AppProfile;
 import eu.faircode.xlua.x.xlua.configs.PathDetails;
 import eu.faircode.xlua.x.xlua.configs.XPConfig;
 import eu.faircode.xlua.x.xlua.database.A_CODE;
+import eu.faircode.xlua.x.xlua.settings.NameInformation;
+import eu.faircode.xlua.x.xlua.settings.SettingHolder;
 import eu.faircode.xlua.x.xlua.settings.data.SettingPacket;
 
 import static org.junit.Assert.*;
@@ -290,10 +294,48 @@ public class ConfigProfileSmokeTest {
                 list.stopNestedScroll();
                 assertTrue(outer.getScrollY() > 0);
                 list.setSelection(ROWS - 1);
+                // Detached fixture views have no window traversal to apply the pending selection.
+                list.measure(View.MeasureSpec.makeMeasureSpec(list.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(list.getHeight(), View.MeasureSpec.EXACTLY));
                 list.layout(list.getLeft(), list.getTop(), list.getRight(), list.getBottom());
                 assertEquals(ROWS - 1, list.getLastVisiblePosition());
             }
         });
+    }
+
+    @Test public void settingsSearchMatchesDescriptionsAndContainersInTurkish() throws Exception {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            SettingHolder byDescription = new SettingHolder(NameInformation.createRaw("device.model"),
+                    "fixture", "Device Model Identifier");
+            SettingHolder byContainer = new SettingHolder(NameInformation.createRaw("fixture.container"),
+                    "fixture", null) {
+                @Override public String getContainerName() {
+                    return "Identifier Inventory";
+                }
+            };
+            SettingHolder noMatch = new SettingHolder(NameInformation.createRaw("fixture.other"),
+                    "fixture", null);
+            List<SettingHolder> candidates = new ArrayList<>();
+            candidates.add(byDescription);
+            candidates.add(byContainer);
+            candidates.add(noMatch);
+            CountDownLatch filtered = new CountDownLatch(1);
+            AtomicReference<SettingsSearchAdapter> adapter = new AtomicReference<>();
+            runner.runOnMainSync(() -> {
+                adapter.set(new SettingsSearchAdapter(app, candidates, new ArrayList<>()));
+                adapter.get().getFilter().filter("Identifier", count -> filtered.countDown());
+            });
+            assertTrue(filtered.await(5, TimeUnit.SECONDS));
+            runner.runOnMainSync(() -> {
+                assertEquals(2, adapter.get().getCount());
+                assertSame(byDescription, adapter.get().getItem(0));
+                assertSame(byContainer, adapter.get().getItem(1));
+            });
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 
     @Test public void pickerCancellationInvalidImportValidImportAndExport() throws Exception {
@@ -303,7 +345,14 @@ public class ConfigProfileSmokeTest {
         File missingName = file("{}");
         File malformedFields = file("{\"name\":\"Wrong\",\"hooks\":\"not-an-array\"}");
         File nativeFields = file("{\"name\":\"Native fixture\",\"settings\":{\"example\":\"value\"},\"hooks\":[\"Fixture.Hook\"]}");
-        File exported = file("");
+        XPConfig previousExport = fixture();
+        previousExport.name = "Older, substantially longer fixture configuration";
+        previousExport.hooks.add("Fixture.Hook.LegacyTail");
+        File exported = file(previousExport.toJSONString());
+        long expectedExportSize = data.toJSONString().getBytes(StandardCharsets.UTF_8).length;
+        assertTrue("Fixture must start longer than the replacement", exported.length() > expectedExportSize);
+        File trailingContent = file(data.toJSONString() + " corrupt tail");
+        assertNull(ConfUtils.readConfigFromUri(app, Uri.fromFile(trailingContent)));
         XPConfig nativeConfig = ConfUtils.readConfigFromUri(app, Uri.fromFile(nativeFields));
         assertNotNull(nativeConfig);
         assertEquals(1, nativeConfig.settings.size());
@@ -382,6 +431,7 @@ public class ConfigProfileSmokeTest {
             importedDialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
         });
         runner.waitForIdleSync();
+        assertEquals("Overwrite must truncate stale JSON bytes", expectedExportSize, exported.length());
         XPConfig roundTrip = ConfUtils.readConfigFromUri(app, Uri.fromFile(exported));
         assertNotNull(roundTrip);
         assertEquals(data.name, roundTrip.name);
