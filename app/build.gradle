@@ -6,11 +6,9 @@ android {
     buildToolsVersion "37.0.0"
 
     compileOptions {
-        // Keep the legacy Lua sources compatible: they contain identifiers (for
-        // example `yield`) that became restricted in newer Java source levels.
-        // JDK 17 still compiles the project, while the source language remains 8.
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        // Use the supported Java 17 language level; Android minSdk stays unchanged.
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
         applicationId "io.github.hankaviator.xprivacyflux"
