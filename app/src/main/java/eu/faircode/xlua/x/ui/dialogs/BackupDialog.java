@@ -24,38 +24,28 @@ import androidx.appcompat.app.AppCompatDialogFragment;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import eu.faircode.xlua.BuildConfig;
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.R;
 import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.data.utils.ListUtil;
-import eu.faircode.xlua.x.ui.adapters.hooks.elements.ResultRequest;
 import eu.faircode.xlua.x.ui.adapters.hooks.elements.XHook;
 import eu.faircode.xlua.x.xlua.LibUtil;
-import eu.faircode.xlua.x.xlua.commands.call.DropTableCommand;
+import eu.faircode.xlua.x.xlua.commands.call.RestoreBackupCommand;
 import eu.faircode.xlua.x.xlua.commands.call.PutAssignmentCommand;
-import eu.faircode.xlua.x.xlua.commands.call.PutHookExCommand;
-import eu.faircode.xlua.x.xlua.commands.call.PutSettingExCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetAssignmentsCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetHooksCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetSettingsExCommand;
-import eu.faircode.xlua.x.xlua.database.A_CODE;
-import eu.faircode.xlua.x.xlua.database.ActionFlag;
-import eu.faircode.xlua.x.xlua.database.ActionPacket;
 import eu.faircode.xlua.x.xlua.hook.AssignmentPacket;
 import eu.faircode.xlua.x.xlua.settings.data.SettingPacket;
 import eu.faircode.xlua.x.xlua.settings.data.XBackup;
-import eu.faircode.xlua.x.xlua.settings.data.XScript;
 
 public class BackupDialog extends AppCompatDialogFragment {
     private static final String TAG = LibUtil.generateTag(BackupDialog.class);
 
-    private Context context;
     private XBackup backup;
     private boolean wasCreatedFromFile;
     private Button positiveButton;
@@ -64,7 +54,6 @@ public class BackupDialog extends AppCompatDialogFragment {
     private CheckBox cbDefinitions, cbAllHooks, cbSettings, cbAssignments, cbDeleteOld;
 
     private final List<XHook> allHooks = new ArrayList<>();
-    private boolean keepDialogOpenAfterCompletion = true; // Default to keeping dialog open
 
     public interface IOnOperationExportOrApplied {
         void onFinishedSuccessfully(XBackup instance, boolean wasImported);
@@ -84,23 +73,18 @@ public class BackupDialog extends AppCompatDialogFragment {
         this.backup = backup;
         this.wasCreatedFromFile = wasImportedFromFile;
         if(!this.wasCreatedFromFile && this.backup != null && Str.isEmpty(this.backup.getName()))
-            backup.setName("XPL-ex_" + getCurrentTimestamp());
+            backup.setName("XPrivacyFlux_" + getCurrentTimestamp());
 
         return this;
     }
 
 
-
-    public BackupDialog setKeepDialogOpenAfterCompletion(boolean keepOpen) {
-        this.keepDialogOpenAfterCompletion = keepOpen;
-        return this;
-    }
 
     public BackupDialog setDefinitions(Context context) { return setDefinitions(GetHooksCommand.dump(context, true)); }
     public BackupDialog setDefinitions(List<XHook> definitions) {
         if (backup == null) {
             backup = new XBackup();
-            backup.setName("XPL-ex_" + getCurrentTimestamp());
+            backup.setName("XPrivacyFlux_" + getCurrentTimestamp());
         }
 
         if(DebugUtil.isDebug())
@@ -128,7 +112,7 @@ public class BackupDialog extends AppCompatDialogFragment {
     public BackupDialog setSettings(List<SettingPacket> settings) {
         if (backup == null) {
             backup = new XBackup();
-            backup.setName("XPL-ex_" + getCurrentTimestamp());
+            backup.setName("XPrivacyFlux_" + getCurrentTimestamp());
         }
 
         if(DebugUtil.isDebug())
@@ -149,7 +133,7 @@ public class BackupDialog extends AppCompatDialogFragment {
     public BackupDialog setAssignments(List<AssignmentPacket> assignments) {
         if (backup == null) {
             backup = new XBackup();
-            backup.setName("XPL-ex_" + getCurrentTimestamp());
+            backup.setName("XPrivacyFlux_" + getCurrentTimestamp());
         }
 
         if(DebugUtil.isDebug())
@@ -195,11 +179,15 @@ public class BackupDialog extends AppCompatDialogFragment {
 
                         backup = backup.createFilteredCopy(
                                 cbDefinitions.isChecked(),
-                                true,
+                                cbDefinitions.isChecked(),
                                 cbAssignments.isChecked(),
                                 cbSettings.isChecked());
 
-                        backup.dropOld = cbDeleteOld.isChecked();
+                        if (!wasCreatedFromFile && cbAllHooks.isChecked()) {
+                            backup.getDefinitions().clear();
+                            backup.getDefinitions().addAll(allHooks);
+                        }
+                        backup.dropOld = wasCreatedFromFile && cbDeleteOld.isChecked();
 
                         if(wasCreatedFromFile) {
                             // Use TaskProgressDialog for import operation
@@ -224,393 +212,49 @@ public class BackupDialog extends AppCompatDialogFragment {
         return dialog;
     }
 
-    private void applyBackupWithProgress(final XBackup backupToApply) {
-        if(backupToApply == null || !isAdded()) return;
-
-        // Cache the context to use throughout the background operation
-        final Context safeContext = getContext();
-        if (safeContext == null) return; // Exit if context is not available
-
-        // Pre-cache string resources we'll need to prevent calls to getString() when detached
-        final String titleApplyingBackup = getString(R.string.title_applying_backup);
-        final String taskApplyingSettings = getString(R.string.task_applying_settings);
-        final String taskApplyingDefinitions = getString(R.string.task_applying_definitions);
-        final String taskApplyingAssignments = getString(R.string.task_applying_assignments);
-        final String taskComplete = getString(R.string.task_complete);
-        final String taskProgressFormat = getString(R.string.task_progress_format);
-        final String taskDetailDroppingSettings = getString(R.string.task_detail_dropping_settings);
-        final String taskDetailDroppingSettingsTable = getString(R.string.task_detail_dropping_settings_table);
-        final String taskDetailDroppingHooks = getString(R.string.task_detail_dropping_hooks);
-        final String taskDetailDroppingHooksTable = getString(R.string.task_detail_dropping_hooks_table);
-        final String taskDetailDroppingAssignments = getString(R.string.task_detail_dropping_assignments);
-        final String taskDetailDroppingAssignmentsTable = getString(R.string.task_detail_dropping_assignments_table);
-        final String taskDetailProcessingScriptsStatus = getString(R.string.task_detail_processing_scripts_status);
-        final String taskDetailProcessingScripts = getString(R.string.task_detail_processing_scripts);
-        final String taskDetailApplyingSetting = getString(R.string.task_detail_applying_setting);
-        final String taskDetailApplyingHook = getString(R.string.task_detail_applying_hook);
-        final String taskDetailApplyingAssignment = getString(R.string.task_detail_applying_assignment);
-        final String taskDetailSettingsComplete = getString(R.string.task_detail_settings_complete);
-        final String taskDetailDefinitionsComplete = getString(R.string.task_detail_definitions_complete);
-        final String taskDetailAssignmentsComplete = getString(R.string.task_detail_assignments_complete);
-        final String taskCancelled = getString(R.string.task_cancelled);
-
-        TaskProgressDialog dialog = TaskProgressDialog.create()
-                .setTitle(titleApplyingBackup)
-                .setCancelableFlag(false);
-
-        int sleep = 5;
-        // Add task for settings if needed
-        if(ListUtil.isValid(backupToApply.getSettings()) && !backupToApply.getSettings().isEmpty()) {
-            dialog.addTask(taskApplyingSettings, callback -> {
-                if(Thread.interrupted()) {
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskCancelled);
-                        }
-                    });
-                    return false;
-                }
-
-                if(backupToApply.dropOld) {
-                    // Direct update for dropping tables - use cached strings
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskDetailDroppingSettings);
-                            callback.updateDetail(taskDetailDroppingSettingsTable);
-                        }
-                    });
-
-                    DropTableCommand.drop(safeContext, SettingPacket.TABLE_NAME, "xlua");
-
-                    // Sleep after operation
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                int total = backupToApply.getSettings().size();
-                int success = 0;
-
-                for(int i = 0; i < backupToApply.getSettings().size(); i++) {
-                    if(Thread.interrupted()) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-
-                    final SettingPacket packet = backupToApply.getSettings().get(i);
-                    final int currentCount = i + 1;
-
-                    // Update UI - must use a new runnable for each update
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        // Check if fragment is still attached before updating UI
-                        if (!isDetached()) {
-                            callback.updateStatus(String.format(taskProgressFormat, currentCount, total));
-                            callback.updateDetail(String.format(taskDetailApplyingSetting, packet.name));
-                        }
-                    });
-
-                    if(packet.value != null) {
-                        packet.setActionPacket(ActionPacket.create(ActionFlag.PUSH, false));
-                        A_CODE code = PutSettingExCommand.call(safeContext, packet);
-                        if(A_CODE.isSuccessful(code)) {
-                            success++;
-                        }
-                    }
-
-                    // Sleep after each setting is processed
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                final int finalSuccess = success;
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    // Check if fragment is still attached before updating UI
-                    if (!isDetached()) {
-                        callback.updateStatus(taskComplete);
-                        callback.updateDetail(String.format(taskDetailSettingsComplete, finalSuccess, total));
-                    }
-                });
-
-                return success > 0;
-            });
-        }
-
-        // Add task for definitions/hooks if needed
-        if(ListUtil.isValid(backupToApply.getDefinitions()) && backupToApply.getDefinitions().size() > 0) {
-            dialog.addTask(taskApplyingDefinitions, callback -> {
-                if(Thread.interrupted()) {
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskCancelled);
-                        }
-                    });
-                    return false;
-                }
-
-                if(backupToApply.dropOld) {
-                    // Direct update for dropping tables - use cached strings
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskDetailDroppingHooks);
-                            callback.updateDetail(taskDetailDroppingHooksTable);
-                        }
-                    });
-
-                    DropTableCommand.drop(safeContext, XHook.TABLE_NAME, "xlua");
-
-                    // Sleep after operation
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                // Prepare Lua scripts map
-                Map<String, String> luaScripts = new HashMap<>();
-                if(ListUtil.isValid(backupToApply.getScripts())) {
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskDetailProcessingScriptsStatus);
-                            callback.updateDetail(taskDetailProcessingScripts);
-                        }
-                    });
-
-                    for(XScript script : backupToApply.getScripts()) {
-                        String name = ensureLuaScript(script.getName(), null);
-                        String code = script.getCode();
-                        if(Str.isEmpty(code) || Str.isEmpty(name))
-                            continue;
-
-                        luaScripts.put(name, code);
-                    }
-
-                    // Sleep after script processing
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                int total = backupToApply.getDefinitions().size();
-                int success = 0;
-
-                for(int i = 0; i < backupToApply.getDefinitions().size(); i++) {
-                    if(Thread.interrupted()) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-
-                    final XHook hook = backupToApply.getDefinitions().get(i);
-                    final int currentCount = i + 1;
-                    final String hookId = Str.ensureIsNotNullOrDefault(hook.getObjectId(), "unknown");
-
-                    // Update UI - must use a new runnable for each update
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(String.format(taskProgressFormat, currentCount, total));
-                            callback.updateDetail(String.format(taskDetailApplyingHook, hookId));
-                        }
-                    });
-
-                    if(hook != null && !Str.isEmpty(hook.getObjectId())) {
-                        String luaScript = hook.luaScript;
-                        String resolved = Str.ensureIsNotNullOrDefault(
-                                ensureLuaScript(luaScript, luaScripts), Str.EMPTY);
-                        hook.luaScript = luaScript;
-
-                        ResultRequest code = PutHookExCommand.putEx(safeContext, hook, false);
-                        if(code.successful()) {
-                            success++;
-                        }
-                    }
-
-                    // Sleep after each hook is processed
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                final int finalSuccess = success;
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!isDetached()) {
-                        callback.updateStatus(taskComplete);
-                        callback.updateDetail(String.format(taskDetailDefinitionsComplete, finalSuccess, total));
-                    }
-                });
-
-                return success > 0;
-            });
-        }
-
-        // Add task for assignments if needed
-        if(ListUtil.isValid(backupToApply.getAssignments()) && backupToApply.getAssignments().size() > 0) {
-            dialog.addTask(taskApplyingAssignments, callback -> {
-                if(Thread.interrupted()) {
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskCancelled);
-                        }
-                    });
-                    return false;
-                }
-
-                if(backupToApply.dropOld) {
-                    // Direct update for dropping tables - use cached strings
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(taskDetailDroppingAssignments);
-                            callback.updateDetail(taskDetailDroppingAssignmentsTable);
-                        }
-                    });
-
-                    DropTableCommand.drop(safeContext, AssignmentPacket.TABLE_NAME, "xlua");
-
-                    // Sleep after operation
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                int total = backupToApply.getAssignments().size();
-                int success = 0;
-
-                for(int i = 0; i < backupToApply.getAssignments().size(); i++) {
-                    if(Thread.interrupted()) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-
-                    final AssignmentPacket assignmentPacket = backupToApply.getAssignments().get(i);
-                    final int currentCount = i + 1;
-
-                    // Update UI - must use a new runnable for each update
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (!isDetached()) {
-                            callback.updateStatus(String.format(taskProgressFormat, currentCount, total));
-                            callback.updateDetail(String.format(taskDetailApplyingAssignment,
-                                    assignmentPacket.getHookId(), assignmentPacket.getCategory()));
-                        }
-                    });
-
-                    if(!Str.isEmpty(assignmentPacket.getCategory()) && !Str.isEmpty(assignmentPacket.getHookId())) {
-                        assignmentPacket.setActionPacket(ActionPacket.create(ActionFlag.PUSH, false));
-                        A_CODE code = PutAssignmentCommand.put(safeContext, assignmentPacket);
-                        if(A_CODE.isSuccessful(code)) {
-                            success++;
-                        }
-                    }
-
-                    // Sleep after each assignment is processed
-                    try { Thread.sleep(sleep); } catch (InterruptedException e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
-                            if (!isDetached()) {
-                                callback.updateStatus(taskCancelled);
-                            }
-                        });
-                        return false;
-                    }
-                }
-
-                final int finalSuccess = success;
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!isDetached()) {
-                        callback.updateStatus(taskComplete);
-                        callback.updateDetail(String.format(taskDetailAssignmentsComplete, finalSuccess, total));
-                    }
-                });
-
-                return success > 0;
-            });
-        }
-
-        // Set completion listener to notify when all tasks are done
-        dialog.setCompletionListener(results -> {
-            // Check results and provide appropriate feedback
-            boolean allSucceeded = true;
-            for(TaskProgressDialog.TaskResult result : results) {
-                if(!result.isSuccess()) {
-                    allSucceeded = false;
-                    break;
-                }
+    private void applyBackupWithProgress(XBackup selected) {
+        Context app = requireContext().getApplicationContext();
+        String title = getString(R.string.title_applying_backup);
+        TaskProgressDialog dialog = TaskProgressDialog.create().setTitle(title).setCancelableFlag(false);
+        dialog.addTask(title, callback -> {
+            Bundle request;
+            try {
+                request = RestoreBackupCommand.request(selected);
+            } catch (Exception invalid) {
+                callback.updateDetail(app.getString(R.string.restore_invalid));
+                return false;
             }
-
-            // Only notify about operation completion if fragment is still attached
-            if (!isDetached()) {
-                notifyOperationComplete();
+            Bundle result;
+            try {
+                result = RestoreBackupCommand.call(app, request);
+            } catch (RuntimeException unavailable) {
+                result = null;
             }
-
-            // Make dialog dismissible after completion but don't auto-dismiss
-            if (dialog.getDialog() != null) {
-                dialog.getDialog().setCancelable(true);
-                dialog.getDialog().setCanceledOnTouchOutside(true);
+            if (result == null || !result.getBoolean("committed")) {
+                if (result != null && result.getBoolean("rolledBack")) {
+                    callback.updateDetail(app.getString(R.string.restore_rolled_back,
+                            result.getString("table"), result.getInt("written"), result.getInt("total")));
+                } else {
+                    callback.updateDetail(app.getString(result != null && result.getBoolean("invalid")
+                            ? R.string.restore_invalid : R.string.restore_unknown));
+                }
+                return false;
             }
+            try {
+                PutAssignmentCommand.afterImport(app, selected.getAssignments());
+            } catch (RuntimeException failure) {
+                callback.updateDetail(app.getString(R.string.restore_scope_failed));
+                return false;
+            }
+            callback.updateDetail(app.getString(R.string.restore_counts, selected.getSettingsCount(),
+                    selected.getDefinitionsCount(), selected.getAssignmentsCount()));
+            return true;
         });
-
-        // Show the dialog
+        dialog.setCompletionListener(results -> {
+            if (results.size() == 1 && results.get(0).isSuccess())
+                notifyOperationComplete();
+        });
         dialog.show(getParentFragmentManager(), "apply_backup_progress");
-    }
-
-    // Helper method similar to ActivityMain.ensureLuaScript
-    private static String ensureLuaScript(String name, Map<String, String> map) {
-        if(Str.isEmpty(name))
-            return Str.EMPTY;
-
-        String trimmed = Str.trimEx(Str.trimEx(name.trim(), true, false, true, false, "@"),
-                true, false, false, true, ".lua");
-
-        if(map == null)
-            return trimmed;
-
-        if(name.startsWith("@") || name.endsWith(".lua")) {
-            String code = map.get(trimmed);
-            if(Str.isEmpty(code))
-                return Str.EMPTY;
-
-            return code;
-        }
-
-        return trimmed;
     }
 
     private void initializeViews(View view) {
@@ -745,9 +389,4 @@ public class BackupDialog extends AppCompatDialogFragment {
         }
     }
 
-    @Override
-    public void onAttach(@NonNull Context context) {
-        super.onAttach(context);
-        this.context = context;
-    }
 }

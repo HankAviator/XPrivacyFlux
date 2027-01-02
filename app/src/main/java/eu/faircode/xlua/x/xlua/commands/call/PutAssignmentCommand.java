@@ -5,7 +5,11 @@ import android.os.Bundle;
 import android.util.Log;
 import android.os.Process;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import eu.faircode.xlua.x.xlua.hook.SettingHookOwnership;
 import eu.faircode.xlua.xposed.api101.LsposedScope;
 
@@ -81,25 +85,30 @@ public class PutAssignmentCommand extends CallCommandHandlerEx {
             send.putString(FIELD_DATA, assignmentJson);
             Bundle result = XProxyContent.luaCall(context, COMMAND_NAME, send);
             A_CODE code = A_CODE.fromBundle(result);
-            if (A_CODE.isSuccessful(code) && assignmentPacket.getUserId(true) == Process.myUid() / 100000) {
-                String pkg = assignmentPacket.getCategory();
-                // Imported assignments may carry only a profile ID, with uid zero.
-                int uid = assignmentPacket.getUid();
-                if (uid <= 0) {
-                    try {
-                        uid = context.getPackageManager().getPackageUid(pkg, 0);
-                    } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
-                        return code;
-                    }
-                }
-                SettingHookOwnership.update(context, uid, pkg,
-                        Collections.singletonList(assignmentPacket.getHookId()), false);
-                LsposedScope.synchronize(context, uid, pkg);
-            }
+            if (A_CODE.isSuccessful(code)) afterImport(context, Collections.singletonList(assignmentPacket));
             return code;
         }catch (Exception e) {
             Log.e(TAG, "Failed to Put Assignment, Error=" + e);
             return A_CODE.FAILED;
+        }
+    }
+
+    // Reconcile each package only once, after the entire transaction committed.
+    public static void afterImport(Context context, List<AssignmentPacket> assignments) {
+        Map<String, List<String>> byPackage = new HashMap<>();
+        for (AssignmentPacket row : assignments) {
+            if (row.getUserId(true) == Process.myUid() / 100000)
+                byPackage.computeIfAbsent(row.getCategory(), ignored -> new ArrayList<>()).add(row.getHookId());
+        }
+        for (Map.Entry<String, List<String>> entry : byPackage.entrySet()) {
+            String pkg = entry.getKey();
+            try {
+                int uid = context.getPackageManager().getPackageUid(pkg, 0);
+                SettingHookOwnership.update(context, uid, pkg, entry.getValue(), false);
+                LsposedScope.synchronize(context, uid, pkg);
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                // A backup may include packages that are not installed on this device.
+            }
         }
     }
 }

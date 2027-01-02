@@ -97,7 +97,7 @@
     <string name="text_all_hooks" translatable="false">All Hooks (%d)</string>
     <string name="text_settings_count" translatable="false">Settings (%d)</string>
     <string name="text_assignments_count" translatable="false">Assignments (%d)</string>
-    <string name="text_delete_old_database" translatable="false">Delete the old Database Table Items, for the Checked to replace with the new Items!</string>
+    <string name="text_delete_old_database" translatable="false">Replace all existing data in the selected sections</string>
 
     <string name="title_backup" translatable="false">Backup Manager</string>
     <string name="title_settings_search" translatable="false">Settings Search</string>
@@ -432,7 +432,7 @@
 
     <string name="menu_import_settings" translatable="false">Import Settings</string>
     <string name="menu_export_settings" translatable="false">Export Settings</string>
-    <string name="msg_error_reading_backup" translatable="false">Error reading backup file</string>
+    <string name="msg_error_reading_backup" translatable="false">Cannot read backup. Check for missing, invalid or duplicate entries. No changes were made.</string>
     <string name="msg_backup_saved" translatable="false">Backup saved successfully</string>
     <string name="msg_error_saving_backup" translatable="false">Error saving backup</string>
 
@@ -907,4 +907,10 @@
     <string name="scope_request_pending">Check the LSPosed notification to approve the app.</string>
     <string name="scope_request_failed">Hooks saved. Check the app’s scope in LSPosed before using it.</string>
     <string name="scope_remove_failed">Could not remove the app from LSPosed scope. Check it in LSPosed.</string>
+    <string name="task_failed" translatable="false">Task incomplete</string>
+    <string name="restore_invalid" translatable="false">Invalid or oversized backup. No changes were made. Try exporting fewer sections.</string>
+    <string name="restore_unknown" translatable="false">Could not confirm the restore. Check your settings and reboot after updating the module before retrying.</string>
+    <string name="restore_rolled_back" translatable="false">Restore failed in %1$s after %2$d of %3$d rows. All changes were rolled back.</string>
+    <string name="restore_scope_failed" translatable="false">Data restored, but scope synchronization failed. Check affected apps in LSPosed.</string>
+    <string name="restore_counts" translatable="false">Restored %1$d settings, %2$d definitions and %3$d assignments.</string>
 </resources>
