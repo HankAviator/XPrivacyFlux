@@ -32,6 +32,8 @@ import eu.faircode.xlua.x.xlua.settings.data.SettingsApi;
 public class GetAssignedHooksExCommand extends QueryCommandHandlerEx {
     private static final String TAG = LibUtil.generateTag(GetAssignedHooksExCommand.class);
 
+    public static final String CHECK_SCOPE = "check_scope";
+
     public GetAssignedHooksExCommand() { this.name = "getExAssignedHooks"; this.requiresPermissionCheck = false; }
 
     public static Collection<XHook> get(Context context, boolean marshall, int uid, String packageName) {
@@ -59,7 +61,22 @@ public class GetAssignedHooksExCommand extends QueryCommandHandlerEx {
         if(DebugUtil.isDebug())
             Log.d(TAG, Str.fm("Got Assignments, UserId=%s UID=%s Category=%s Size=%s", commandData.getUserId(), commandData.getUid(), commandData.getCategory(), ListUtil.size(assignments)));
 
-        for(AssignmentPacket assignment : AppProviderUtils.filterAssignments(assignments, false, false))
+        List<AssignmentPacket> filtered = AppProviderUtils.filterAssignments(assignments, false, false);
+        if (CHECK_SCOPE.equals(commandData.getSelectionAt(2))) {
+            // The manager only needs existence. Avoid copying Lua and hook metadata over Binder.
+            if (assignments == null || collections == null)
+                return null;
+            MatrixCursor active = new MatrixCursor(new String[]{"active"}, 1);
+            for (AssignmentPacket assignment : filtered) {
+                if (XLegacyCore.getHook(assignment.getHookId(), commandData.getCategory(), collections) != null) {
+                    active.addRow(new Object[]{1});
+                    break;
+                }
+            }
+            return active;
+        }
+
+        for(AssignmentPacket assignment : filtered)
             XLegacyCore.writeHookFromCache(
                     result,
                     assignment.hook,

@@ -25,6 +25,7 @@ import eu.faircode.xlua.x.ui.core.dialog.IDialogEventFail;
 import eu.faircode.xlua.x.ui.core.dialog.IDialogEventFinish;
 import eu.faircode.xlua.x.xlua.commands.call.PutSettingExCommand;
 import eu.faircode.xlua.x.xlua.database.A_CODE;
+import eu.faircode.xlua.x.xlua.hook.SettingHookOwnership;
 import eu.faircode.xlua.x.xlua.settings.SettingHolder;
 import eu.faircode.xlua.x.xlua.settings.SettingsContainer;
 
@@ -122,6 +123,8 @@ public class SettingDeleteDialog extends AppCompatDialogFragment  {
                                 }
                             }
 
+                            if (finished > 0)
+                                SettingHookOwnership.afterDelete(context, app);
                             if(finished > 0 && dialogEventFinish != null) {
                                 dialogEventFinish.onFinish();
                                 return;

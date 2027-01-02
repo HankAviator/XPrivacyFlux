@@ -10,6 +10,19 @@ import org.junit.Test;
 
 public class ScopeRequestQueueTest {
     @Test
+    public void missingScopeCanBeRequestedAgainAfterAnApprovalOrManualChange() {
+        ScopeRequestQueue queue = new ScopeRequestQueue();
+        String target = "com.example.target";
+        queue.add(target);
+        queue.complete(queue.take(Collections.emptySet()));
+        assertTrue(queue.isWanted(target));
+        queue.add(target);
+        assertEquals(Collections.singleton(target), queue.take(Collections.emptySet()));
+        queue.remove(target);
+        assertTrue(!queue.isWanted(target));
+    }
+
+    @Test
     public void queuesUntilServiceArrivesAndSkipsAlreadyScopedPackages() {
         ScopeRequestQueue queue = new ScopeRequestQueue();
         queue.add("com.example.scoped");

@@ -13,6 +13,10 @@ final class ScopeRequestQueue {
     private final Set<String> removals = new LinkedHashSet<>();
     private final Map<String, Boolean> desired = new HashMap<>();
 
+    boolean isWanted(String packageName) {
+        return Boolean.TRUE.equals(desired.get(packageName));
+    }
+
     void add(String packageName) {
         if (packageName == null || packageName.isEmpty() || "global".equals(packageName))
             return;

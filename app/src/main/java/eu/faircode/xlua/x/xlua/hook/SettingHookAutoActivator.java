@@ -2,6 +2,7 @@ package eu.faircode.xlua.x.xlua.hook;
 
 import android.content.Context;
 import android.util.Log;
+import eu.faircode.xlua.xposed.api101.LsposedScope;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -79,8 +80,10 @@ public final class SettingHookAutoActivator {
                             removeResult));
             }
 
-            if(!ListUtil.isValid(missingHookIds))
+            if(!ListUtil.isValid(missingHookIds)) {
+                LsposedScope.synchronize(context, app.appUid, app.appPackageName);
                 return Collections.emptyList();
+            }
 
             A_CODE result = AssignHooksCommand.call(
                     context,
@@ -89,7 +92,7 @@ public final class SettingHookAutoActivator {
                             app.appPackageName,
                             missingHookIds,
                             false,
-                            false));
+                            false), true);
 
             if(!A_CODE.isSuccessful(result)) {
                 Log.e(TAG, Str.fm(

@@ -6,10 +6,22 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 
 import org.junit.Test;
 
 public class SettingHookAutoActivatorTest {
+    @Test
+    public void deletingOneValueKeepsSharedHooksAndNeverTakesOverManualHooks() {
+        LinkedHashSet<String> owned = new LinkedHashSet<>(Arrays.asList("brand", "shared"));
+        assertEquals(Collections.singletonList("brand"),
+                SettingHookOwnership.unused(owned, Arrays.asList("shared", "manual")));
+        assertEquals(Arrays.asList("brand", "shared"),
+                SettingHookOwnership.unused(owned, Collections.emptyList()));
+        assertTrue(SettingHookOwnership.unused(Collections.emptySet(),
+                Collections.singletonList("manual")).isEmpty());
+    }
+
     @Test
     public void detectsOnlyDeviceIdentityChangesForManufacturerCleanup() {
         assertTrue(SettingHookAutoActivator.changesDeviceIdentity(

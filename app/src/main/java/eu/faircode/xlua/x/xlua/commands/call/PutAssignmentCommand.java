@@ -3,6 +3,11 @@ package eu.faircode.xlua.x.xlua.commands.call;
 import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
+import android.os.Process;
+
+import java.util.Collections;
+import eu.faircode.xlua.x.xlua.hook.SettingHookOwnership;
+import eu.faircode.xlua.xposed.api101.LsposedScope;
 
 import org.json.JSONObject;
 
@@ -75,7 +80,23 @@ public class PutAssignmentCommand extends CallCommandHandlerEx {
 
             send.putString(FIELD_DATA, assignmentJson);
             Bundle result = XProxyContent.luaCall(context, COMMAND_NAME, send);
-            return A_CODE.fromBundle(result);
+            A_CODE code = A_CODE.fromBundle(result);
+            if (A_CODE.isSuccessful(code) && assignmentPacket.getUserId(true) == Process.myUid() / 100000) {
+                String pkg = assignmentPacket.getCategory();
+                // Imported assignments may carry only a profile ID, with uid zero.
+                int uid = assignmentPacket.getUid();
+                if (uid <= 0) {
+                    try {
+                        uid = context.getPackageManager().getPackageUid(pkg, 0);
+                    } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                        return code;
+                    }
+                }
+                SettingHookOwnership.update(context, uid, pkg,
+                        Collections.singletonList(assignmentPacket.getHookId()), false);
+                LsposedScope.synchronize(context, uid, pkg);
+            }
+            return code;
         }catch (Exception e) {
             Log.e(TAG, "Failed to Put Assignment, Error=" + e);
             return A_CODE.FAILED;

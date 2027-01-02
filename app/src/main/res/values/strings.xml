@@ -904,4 +904,7 @@
     <string name="module_status_title">WARNING</string>
     <string name="module_status_continue">Continue Anyway</string>
     <string name="module_status_unavailable">The XPL-EX module is not active. Enable it in LSPosed and restart the device.</string>
+    <string name="scope_request_pending">Check the LSPosed notification to approve the app.</string>
+    <string name="scope_request_failed">Hooks saved. Check the app’s scope in LSPosed before using it.</string>
+    <string name="scope_remove_failed">Could not remove the app from LSPosed scope. Check it in LSPosed.</string>
 </resources>
