@@ -1,5 +1,7 @@
 package eu.faircode.xlua.x.xlua.settings;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.Context;
 import android.content.res.Resources;
 import android.util.Log;
@@ -36,7 +38,7 @@ public class AssignmentGroupStats {
 
         if(context != null) {
             Resources resources = context.getResources();
-            String nameLow = name.toLowerCase().replaceAll("[^a-z]", "_");
+            String nameLow = IdentifierCase.groupResourceSuffix(name);
             this.id = resources.getIdentifier("group_" + nameLow, "string", context.getPackageName());
             //group.name = hook.group;
             //group.title = (group.id > 0 ? resources.getString(group.id) : hook.group);

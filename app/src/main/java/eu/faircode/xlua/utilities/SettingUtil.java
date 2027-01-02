@@ -218,7 +218,7 @@ public class SettingUtil {
         if(settingName.equalsIgnoreCase("lac,cid"))
             return "LAC CID";
 
-        String lowered = settingName.toLowerCase().trim();
+        String lowered = IdentifierCase.fold(settingName).trim();
         if(isBooleanTypeSetting(lowered)) lowered = replaceSettingType(lowered, "bool");
         StringBuilder name = new StringBuilder();
         boolean started = true;

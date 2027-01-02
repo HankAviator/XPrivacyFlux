@@ -1,5 +1,7 @@
 package eu.faircode.xlua.x.xlua.hook;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.Context;
 import android.content.res.Resources;
 import android.text.TextUtils;
@@ -92,7 +94,7 @@ public class HookGroupOrganizer {
                 groups.put(hook.group, group);
 
                 Resources resources = context.getResources();
-                String name = hook.group.toLowerCase().replaceAll("[^a-z]", "_");
+                String name = IdentifierCase.groupResourceSuffix(hook.group);
                 group.resourceId = resources.getIdentifier("group_" + name, "string", context.getPackageName());
                 group.name = hook.group;
                 group.title = (group.resourceId > 0 ? resources.getString(group.resourceId) : hook.group);

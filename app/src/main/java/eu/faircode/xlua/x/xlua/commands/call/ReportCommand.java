@@ -1,5 +1,7 @@
 package eu.faircode.xlua.x.xlua.commands.call;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.PendingIntent;
@@ -113,7 +115,7 @@ public class ReportCommand extends CallCommandHandlerEx {
                             PackageManager pm = ctx.getPackageManager();
                             Resources resources = pm.getResourcesForApplication(BuildConfig.APPLICATION_ID);
 
-                            String name = hookObj.group.toLowerCase().replaceAll("[^a-z]", "_");
+                            String name = IdentifierCase.groupResourceSuffix(hookObj.group);
                             int resId = resources.getIdentifier("group_" + name, "string", BuildConfig.APPLICATION_ID);
                             String group = (resId == 0 ? hookObj.getObjectId() : resources.getString(resId));
 

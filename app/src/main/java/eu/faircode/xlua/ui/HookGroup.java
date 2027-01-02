@@ -1,5 +1,7 @@
 package eu.faircode.xlua.ui;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.Handler;
@@ -47,7 +49,7 @@ public class HookGroup {
     public HookGroup(Context context, String groupName) {
         Resources resources = context.getResources();
         this.id = resources.getIdentifier("group_" +
-                groupName.toLowerCase().replaceAll("[^a-z]", "_"), "string", context.getPackageName());
+                IdentifierCase.groupResourceSuffix(groupName), "string", context.getPackageName());
         this.name = groupName;
         this.title = (this.id > 0 ? resources.getString(this.id) : name);
     }

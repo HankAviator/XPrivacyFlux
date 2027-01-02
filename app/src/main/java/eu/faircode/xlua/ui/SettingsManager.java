@@ -1,5 +1,7 @@
 package eu.faircode.xlua.ui;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.TextUtils;
@@ -77,11 +79,11 @@ import eu.faircode.xlua.utilities.StringUtil;
                 List<LuaSettingExtended> results = new ArrayList<>();
                 if (!StringUtil.isValidAndNotWhitespaces(query)) results.addAll(visible);
                 else {
-                    String q = query.toString().toLowerCase().trim();
+                    String q = IdentifierCase.fold(query.toString()).trim();
                     for(LuaSettingExtended setting : visible) {
-                        if(setting.getName().toLowerCase().contains(q)) results.add(setting);
-                        else if(setting.getModifiedValue() != null && setting.getValue().toLowerCase().contains(q)) results.add(setting);
-                        else if(setting.getModifiedValue() !=  null && setting.getModifiedValue().toLowerCase().contains(q)) results.add(setting);
+                        if(IdentifierCase.fold(setting.getName()).contains(q)) results.add(setting);
+                        else if(setting.getModifiedValue() != null && IdentifierCase.fold(setting.getValue()).contains(q)) results.add(setting);
+                        else if(setting.getModifiedValue() !=  null && IdentifierCase.fold(setting.getModifiedValue()).contains(q)) results.add(setting);
                     }
                 }
 

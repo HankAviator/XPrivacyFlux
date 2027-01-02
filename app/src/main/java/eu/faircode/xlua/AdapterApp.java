@@ -19,6 +19,8 @@
 
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
@@ -621,10 +623,9 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
                     if(AssignmentUtils.BAD_ASSIGNMENTS.contains(idOne)) {
                         continue;
                     } else {
-                        String lowered = Str.toLowerCase(idOne);
                         boolean found = false;
                         for (String c : collection) {
-                            if(lowered.startsWith(c.toLowerCase() + ".")) {
+                            if(IdentifierCase.inCollection(idOne, c)) {
                                 found = true;
                                 break;
                             }
@@ -641,10 +642,9 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
                         if(AssignmentUtils.BAD_ASSIGNMENTS.contains(idTwo)) {
                             continue;
                         } else {
-                            String lowered = Str.toLowerCase(idTwo);
                             boolean found = false;
                             for (String c : collection) {
-                                if(lowered.startsWith(c.toLowerCase() + ".")) {
+                                if(IdentifierCase.inCollection(idTwo, c)) {
                                     found = true;
                                     break;
                                 }
@@ -819,7 +819,7 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
                 if (TextUtils.isEmpty(query))
                     results.addAll(visible);
                 else {
-                    String q = query.toString().toLowerCase(java.util.Locale.ROOT).trim();
+                    String q = IdentifierCase.fold(query.toString()).trim();
 
                     boolean restricted = false;
                     boolean unrestricted = false;
@@ -867,8 +867,8 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
                         if (user && app.system)
                             continue;
                         if (app.uid == uid ||
-                                app.packageName.toLowerCase(java.util.Locale.ROOT).contains(q) ||
-                                (app.label != null && app.label.toLowerCase(java.util.Locale.ROOT).contains(q)))
+                                IdentifierCase.fold(app.packageName).contains(q) ||
+                                (app.label != null && IdentifierCase.fold(app.label).contains(q)))
                             results.add(app);
                     }
                 }

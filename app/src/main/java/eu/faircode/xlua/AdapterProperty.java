@@ -1,5 +1,7 @@
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -194,9 +196,9 @@ public class AdapterProperty  extends RecyclerView.Adapter<AdapterProperty.ViewH
                 List<MockPropSetting> results = new ArrayList<>();
                 if (!StringUtil.isValidAndNotWhitespaces(query)) results.addAll(visible);
                 else {
-                    String q = query.toString().toLowerCase().trim();
+                    String q = IdentifierCase.fold(query.toString()).trim();
                     for(MockPropSetting prop : visible) {
-                        if(prop.getName().toLowerCase().contains(q))
+                        if(IdentifierCase.fold(prop.getName()).contains(q))
                             results.add(prop);
                     }
                 }
