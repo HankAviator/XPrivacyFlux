@@ -1,5 +1,7 @@
 # XPrivacyFlux
 
+![Ginger cat with a leaf, the XPrivacyFlux banner](docs/xprivacyflux-banner.png)
+
 XPrivacyFlux lets you change what individual Android apps receive when they ask for device information. Try one value in one app and check the result in its logs.
 
 [Download the APK](https://github.com/HankAviator/XPrivacyFlux/releases/latest) · [User guide](docs/user-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [Report a bug](https://github.com/HankAviator/XPrivacyFlux/issues/new?template=bug_report.yml)
