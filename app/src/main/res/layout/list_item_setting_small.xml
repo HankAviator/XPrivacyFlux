@@ -9,13 +9,9 @@
         android:id="@+id/tvSettingName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:ellipsize="marquee"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:singleLine="true"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
+        android:layout_toStartOf="@+id/cbSetting"
         android:text="SETTING NAME"
-        android:scrollHorizontally="true"
+        android:scrollHorizontally="false"
         android:textSize="16sp"
         android:paddingBottom="4dp" />
 
@@ -25,6 +21,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_below="@id/tvSettingName"
+        android:layout_toStartOf="@id/cbSetting"
         android:text="Setting Value:"
         android:textSize="14sp"
         android:paddingTop="4dp"
@@ -39,20 +36,22 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/tvSettingValueLabel"
+        android:layout_toStartOf="@id/cbSetting"
         android:paddingTop="4dp"
         android:lineSpacingExtra="4dp"
-        android:ellipsize="none"
+        android:ellipsize="end"
         android:scrollHorizontally="false"
         android:maxLines="10"
-        android:scrollbars="vertical"
         android:textSize="14sp" />
 
     <!-- Checkbox -->
     <CheckBox
-        android:id="@+id/cbSetting"
+        android:id="@id/cbSetting"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
-        android:layout_centerVertical="true" />
+        android:layout_centerVertical="true"
+        android:minWidth="48dp"
+        android:minHeight="48dp" />
 
 </RelativeLayout>
