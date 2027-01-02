@@ -12,6 +12,5 @@
     android:gravity="center_vertical"
     android:checkMark="?android:attr/listChoiceIndicatorMultiple"
     android:ellipsize="none"
-    android:maxLines="3"
     android:scrollHorizontally="false" />
 
