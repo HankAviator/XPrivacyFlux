@@ -38,7 +38,6 @@
 
     <attr name="warningIcon" format="reference" />
     <attr name="warningIconTwo" format="reference" />
-    <attr name="blowIcon" format="reference" />
     <attr name="bombIcon" format="reference" />
     <attr name="resetSettingsIcon" format="reference" />
     <attr name="checklistIcon" format="reference" />
@@ -99,7 +98,6 @@
         <item name="warningIcon">@drawable/ic_warning_dark24</item>
         <item name="warningIconTwo">@drawable/ic_serv_cold_dark24</item>
         <item name="editIcon">@drawable/ic_edit_black24</item>
-        <item name="blowIcon">@drawable/ic_blow_black24</item>
         <item name="bombIcon">@drawable/ic_bomb_black24</item>
         <item name="resetSettingsIcon">@drawable/ic_reset_settings_black24</item>
         <item name="checklistIcon">@drawable/ic_checklist_black24</item>
@@ -196,7 +194,6 @@
         <item name="wildcardButton">@drawable/ic_wildcard_one_white24</item>
         <item name="profileButton">@drawable/ic_profile_white24</item>
 
-        <item name="blowIcon">@drawable/ic_blow_white24</item>
 
 
         <item name="colorPrimary">@color/colorPrimary</item>
