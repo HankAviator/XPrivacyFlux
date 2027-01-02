@@ -47,13 +47,13 @@
         If possible, apps are automatically stopped to apply (or remove) restrictions immediately,
         but applying restrictions to some apps requires a device restart (see icons below).
         <![CDATA[<br><br>]]>Long press on an app name or icon to start the app.
-        <![CDATA[<br><br>]]>See <![CDATA[<a href="https://github.com/0bbedCode/XPL-EX/blob/master/README.md">the documentation</a>]]>
-        and <![CDATA[<a href="https://github.com/0bbedCode/XPL-EX/blob/master/FAQ.md">the frequently asked questions</a>]]> for more information.
+        <![CDATA[<br><br>]]>See <![CDATA[<a href="https://github.com/HankAviator/XPrivacyFlux/blob/master/docs/user-guide.md">the documentation</a>]]>
+        and <![CDATA[<a href="https://github.com/HankAviator/XPrivacyFlux/blob/master/docs/troubleshooting.md">the frequently asked questions</a>]]> for more information.
     </string>
 
     <string name="menu_whats_new_button" translatable="false">What\'s new</string>
 
-    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.8.0</b><br><br>On LSPosed API 102, the module stops listening for extra package events after app setup. API 101 is still supported. Profile backups now use the existing root shell and leave SELinux enforcing.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
+    <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.9.0</b><br><br>Logs can be filtered by type and sorted. Backups are validated before selected sections are restored together. Saved settings now keep LSPosed scope aligned with the hooks in use.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
     <string name="module_update_available_title">XPL-EX-NEXT update</string>
     <string name="module_update_available_message">Version %1$s is available. Download and install the signed update?</string>
 
@@ -97,7 +97,7 @@
     <string name="text_all_hooks" translatable="false">All Hooks (%d)</string>
     <string name="text_settings_count" translatable="false">Settings (%d)</string>
     <string name="text_assignments_count" translatable="false">Assignments (%d)</string>
-    <string name="text_delete_old_database" translatable="false">Delete the old Database Table Items, for the Checked to replace with the new Items!</string>
+    <string name="text_delete_old_database" translatable="false">Replace all existing data in the selected sections</string>
 
     <string name="title_backup" translatable="false">Backup Manager</string>
     <string name="title_settings_search" translatable="false">Settings Search</string>
@@ -432,7 +432,7 @@
 
     <string name="menu_import_settings" translatable="false">Import Settings</string>
     <string name="menu_export_settings" translatable="false">Export Settings</string>
-    <string name="msg_error_reading_backup" translatable="false">Error reading backup file</string>
+    <string name="msg_error_reading_backup" translatable="false">Cannot read backup. Check for missing, invalid or duplicate entries. No changes were made.</string>
     <string name="msg_backup_saved" translatable="false">Backup saved successfully</string>
     <string name="msg_error_saving_backup" translatable="false">Error saving backup</string>
 
@@ -904,4 +904,20 @@
     <string name="module_status_title">WARNING</string>
     <string name="module_status_continue">Continue Anyway</string>
     <string name="module_status_unavailable">The XPL-EX module is not active. Enable it in LSPosed and restart the device.</string>
+    <string name="scope_request_pending">Check the LSPosed notification to approve the app.</string>
+    <string name="scope_request_failed">Hooks saved. Check the app’s scope in LSPosed before using it.</string>
+    <string name="scope_remove_failed">Could not remove the app from LSPosed scope. Check it in LSPosed.</string>
+    <string name="task_failed" translatable="false">Task incomplete</string>
+    <string name="restore_invalid" translatable="false">Invalid or oversized backup. No changes were made. Try exporting fewer sections.</string>
+    <string name="restore_unknown" translatable="false">Could not confirm the restore. Check your settings and reboot after updating the module before retrying.</string>
+    <string name="restore_rolled_back" translatable="false">Restore failed in %1$s after %2$d of %3$d rows. All changes were rolled back.</string>
+    <string name="restore_scope_failed" translatable="false">Data restored, but scope synchronization failed. Check affected apps in LSPosed.</string>
+    <string name="restore_counts" translatable="false">Restored %1$d settings, %2$d definitions and %3$d assignments.</string>
+    <string name="log_filter" translatable="false">Log type</string>
+    <string-array name="log_types">
+        <item>All</item>
+        <item>Error</item>
+        <item>Usage</item>
+        <item>Deploy</item>
+    </string-array>
 </resources>

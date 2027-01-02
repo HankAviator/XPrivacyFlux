@@ -265,7 +265,7 @@ public class SettingPacket extends PacketBase implements IDatabaseEntry, IBundle
     @Override
     public JSONObject toJSONObject() throws JSONException {
         JSONObject obj = new JSONObject();
-        obj.put(FIELD_USER, getUserId(false));
+        obj.put(FIELD_USER, getUserId(true));
         obj.put(FIELD_CATEGORY, getCategory());
         obj.put(FIELD_NAME, name);
         obj.put(FIELD_VALUE, value);

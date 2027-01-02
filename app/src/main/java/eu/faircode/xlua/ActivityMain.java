@@ -38,7 +38,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
@@ -47,10 +46,6 @@ import android.widget.TextView;
 
 import com.google.android.material.snackbar.Snackbar;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -64,37 +59,25 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 
 import eu.faircode.xlua.api.XResult;
-import eu.faircode.xlua.api.hook.XLuaHook;
 import eu.faircode.xlua.api.xlua.call.CleanHooksCommand;
 import eu.faircode.xlua.logger.XLog;
 import eu.faircode.xlua.utilities.PrefUtil;
 import eu.faircode.xlua.utilities.UiInsets;
 import eu.faircode.xlua.x.Str;
 import eu.faircode.xlua.x.data.PrefManager;
-import eu.faircode.xlua.x.data.utils.ListUtil;
 import eu.faircode.xlua.x.ui.FileDialogUtils;
 import eu.faircode.xlua.x.ui.activities.HooksExActivity;
 import eu.faircode.xlua.x.ui.activities.AdvancedSettingsActivity;
 import eu.faircode.xlua.x.ui.activities.SettingsExActivity;
-import eu.faircode.xlua.x.ui.adapters.hooks.elements.XHook;
 import eu.faircode.xlua.x.ui.core.UserClientAppContext;
 import eu.faircode.xlua.x.ui.dialogs.BackupDialog;
 import eu.faircode.xlua.x.ui.dialogs.CollectionsDialog;
-import eu.faircode.xlua.x.ui.dialogs.TaskProgressDialog;
 import eu.faircode.xlua.x.ui.dialogs.utils.BackupDialogUtils;
 import eu.faircode.xlua.x.xlua.LibUtil;
-import eu.faircode.xlua.x.xlua.commands.call.DropTableCommand;
 import eu.faircode.xlua.x.xlua.commands.call.GetSettingExCommand;
-import eu.faircode.xlua.x.xlua.commands.call.PutAssignmentCommand;
-import eu.faircode.xlua.x.xlua.commands.call.PutHookExCommand;
 import eu.faircode.xlua.x.xlua.commands.call.PutSettingExCommand;
 import eu.faircode.xlua.x.xlua.database.A_CODE;
-import eu.faircode.xlua.x.xlua.database.ActionFlag;
-import eu.faircode.xlua.x.xlua.database.ActionPacket;
-import eu.faircode.xlua.x.xlua.hook.AssignmentPacket;
-import eu.faircode.xlua.x.xlua.settings.data.SettingPacket;
 import eu.faircode.xlua.x.xlua.settings.data.XBackup;
-import eu.faircode.xlua.x.xlua.settings.data.XScript;
 
 public class ActivityMain extends ActivityBase {
     private final static String TAG = LibUtil.generateTag(ActivityMain.class);
@@ -442,26 +425,7 @@ public class ActivityMain extends ActivityBase {
                         Str.combine(getString(R.string.msg_task_failure), " >> " + code.name(), false) , Snackbar.LENGTH_LONG).show();
     }
 
-    public static String ensureLuaScript(String name, Map<String, String> map) {
-        if(Str.isEmpty(name))
-            return Str.EMPTY;
 
-        String trimmed = Str.trimEx(Str.trimEx(name.trim(), true, false, true, false, "@"),
-                true, false, false, true, ".lua");
-
-        if(map == null)
-            return trimmed;
-
-        if(name.startsWith("@") || name.endsWith(".lua")) {
-            String code = map.get(trimmed);
-            if(Str.isEmpty(code))
-                return Str.EMPTY;
-
-            return code;
-        }
-
-        return trimmed;
-    }
 
 
 
@@ -483,73 +447,7 @@ public class ActivityMain extends ActivityBase {
                 BackupDialog.create()
                         .setBackup(backup, true)  // From file
                         .setOnOperationExportedOrApplied((v, wasImported) -> {
-                            if (DebugUtil.isDebug())
-                                Log.d(TAG, "Backup import completed");
-
-                            // Refresh UI after import
-                            //if (fragmentMain != null)
-                            //    fragmentMain.loadData();
-                            if(v != null && wasImported) {
-                                if(ListUtil.isValid(v.getSettings())) {
-                                    if(v.dropOld)
-                                        DropTableCommand.drop(this, SettingPacket.TABLE_NAME, "xlua");
-
-                                    for(SettingPacket packet : v.getSettings()) {
-                                        if(packet.value != null) {
-                                            packet.setActionPacket(ActionPacket.create(ActionFlag.PUSH, false));
-                                            PutSettingExCommand.call(this, packet);
-                                        }
-                                    }
-                                }
-
-                                if(ListUtil.isValid(v.getDefinitions())) {
-                                    if(v.dropOld)
-                                        DropTableCommand.drop(this, XLuaHook.TABLE_NAME, "xlua");
-
-                                    Map<String, String> luaScripts = new HashMap<>();
-                                    if(ListUtil.isValid(v.getScripts())) {
-                                        for(XScript script : v.getScripts()) {
-                                            String name = ensureLuaScript(script.getName(), null);
-                                            String code = script.getCode();
-                                            if(Str.isEmpty(code) || Str.isEmpty(name))
-                                                continue;
-
-                                            luaScripts.put(name, code);
-                                        }
-                                    }
-
-                                    if(DebugUtil.isDebug())
-                                        Log.d(TAG, "Lua Scripts Loaded=" + ListUtil.size(luaScripts));
-
-                                    //Resolve the Script
-                                    for(XHook hook : v.getDefinitions()) {
-                                        if(hook != null && !Str.isEmpty(hook.getObjectId())) {
-                                            //This is our resolver for Lua Scripts ?? how ? double check this pls
-                                            String luaScript = hook.luaScript;
-                                            String resolved = Str.ensureIsNotNullOrDefault(ensureLuaScript(luaScript, luaScripts), Str.EMPTY);
-                                            //hook.setScript(resolved);
-                                            hook.luaScript = luaScript;
-                                            //ToDo: Make this more advance, perhaps checks ?
-                                            PutHookExCommand.putEx(this, hook, false);
-                                        }
-                                    }
-                                }
-
-                                if(ListUtil.isValid(v.getAssignments())) {
-                                    if(v.dropOld)
-                                        DropTableCommand.drop(this, AssignmentPacket.TABLE_NAME, "xlua");
-
-                                    for(AssignmentPacket assignmentPacket : v.getAssignments()) {
-                                        if(!Str.isEmpty(assignmentPacket.getCategory()) && !Str.isEmpty(assignmentPacket.getHookId())) {
-                                            assignmentPacket.setActionPacket(ActionPacket.create(ActionFlag.PUSH, false));
-                                            PutAssignmentCommand.put(this, assignmentPacket);
-                                            if(DebugUtil.isDebug())
-                                                Log.d(TAG, "Pushed Assignment=" + Str.ensureNoDoubleNewLines(Str.toStringOrNull(assignmentPacket)));
-                                        }
-                                    }
-                                }
-                            }
-
+                            if (fragmentMain != null) fragmentMain.loadData();
                             Snackbar.make(findViewById(android.R.id.content),
                                     getString(R.string.msg_settings_imported),
                                     Snackbar.LENGTH_LONG).show();
@@ -564,19 +462,17 @@ public class ActivityMain extends ActivityBase {
         else if (requestCode == BackupDialogUtils.REQUEST_SAVE_BACKUP) {
             try {
                 String json = backup.toJSON();
-                if (DebugUtil.isDebug())
-                    Log.d(TAG, "Save backup request received, Name=" + backup.getName() + " Json=" + Str.ensureNoDoubleNewLines(json));
-
-                if(Str.isEmpty(json))
-                    throw new Exception("XLua Backup JSON is null or Empty!");
-
+                // Check the exact serialized payload before opening the destination for writing.
+                new XBackup().fromJSONObject(new org.json.JSONObject(json));
                 FileDialogUtils.takePersistablePermissions(ActivityMain.this, uri);
                 boolean success = FileDialogUtils.writeFileContent(ActivityMain.this, uri, json);
                 Snackbar.make(findViewById(android.R.id.content),
                         success ? getString(R.string.msg_backup_exported) : getString(R.string.msg_backup_exported_failed),
                         Snackbar.LENGTH_LONG).show();
             }catch (Exception e) {
-                Log.e(TAG, "Error Saving XLua Backup! Error=" + e + " Name=" + backup.getName());
+                Log.e(TAG, "Could not export backup", e);
+                Snackbar.make(findViewById(android.R.id.content), R.string.msg_backup_exported_failed,
+                        Snackbar.LENGTH_LONG).show();
             }
         }
     }

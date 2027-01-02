@@ -25,12 +25,12 @@ jobs:
           distribution: corretto
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Test and build unsigned APK
+      - name: Lint, test and build unsigned APK
         run: |
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
           chmod +x gradlew
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          ./gradlew --no-daemon --warning-mode all -Psmoke lintDebug testReleaseUnitTest assembleDebugAndroidTest assembleRelease
       - name: Name APK from build metadata
         id: apk
         run: |
@@ -47,5 +47,37 @@ jobs:
         with:
           name: ${{ steps.apk.outputs.name }}
           path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build and verify development APK
+        id: debug_apk
+        run: |
+          set -euo pipefail
+          # Build the normal debug package, not the .smoke instrumentation package.
+          ./gradlew --no-daemon --warning-mode all assembleDebug
+          dir=app/build/outputs/apk/debug
+          metadata="$dir/output-metadata.json"
+          jq -e '.applicationId == "io.github.hankaviator.xprivacyflux" and (.elements | length == 1)' "$metadata" >/dev/null
+          version=$(jq -er '.elements[0].versionName' "$metadata")
+          head=$(git rev-parse HEAD)
+          short_sha=${head:0:7}
+          release_version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          [[ "$version" == "$release_version-debug-$short_sha" ]]
+          apk=$(jq -er '.elements[0].outputFile' "$metadata")
+          [[ "$apk" == app-debug.apk && -f "$dir/$apk" ]]
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$dir/$apk"
+          badging=$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$dir/$apk")
+          installed_version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+          [[ "$installed_version" == "$version" ]]
+          echo "Verified installed debug version: $installed_version"
+          name="XPrivacyFlux-$version"
+          mkdir dist-debug
+          cp "$dir/$apk" "dist-debug/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Upload development APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.debug_apk.outputs.name }}
+          path: dist-debug/*.apk
           if-no-files-found: error
           retention-days: 7

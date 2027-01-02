@@ -36,7 +36,7 @@ public class ApplicationEx extends Application {
     public void onCreate() {
         //setLocale();
         super.onCreate();
-        LsposedScope.initialize();
+        LsposedScope.initialize(this);
         //setLocale();
         Log.i(TAG, "Create version=" + BuildConfig.VERSION_NAME);
         Log.w(TAG, "SHA1 Fingerprint For [" + XCommandBridgeStatic.PRO_PACKAGE + "] package equals=[" + XSecurity.getProFingerPrint(getApplicationContext()) + "]");

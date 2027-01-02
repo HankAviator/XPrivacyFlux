@@ -110,6 +110,27 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
+      - name: Prepare and preview LSPosed changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.sign.outputs.version }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/lsposed-notes.md"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/docs/releases/$VERSION.md?ref=$GITHUB_SHA" > "$notes"
+          grep -q '[^[:space:]]' "$notes" || { echo "::error::Empty changelog for $VERSION"; exit 1; }
+
+          # A retry may already have published this version to the source repository.
+          previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --slurp |
+            jq -er --arg version "$VERSION" '
+              def parts: ltrimstr("v") | split(".") | map(tonumber);
+              [ .[][] | select(.draft == false and .prerelease == false) | .tag_name
+                | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))
+                | select(parts < ($version | parts)) ] | max_by(parts) // empty')
+          printf '\n\n[View changes on GitHub (%s → v%s)](%s/%s/compare/%s...v%s)\n' \
+            "$previous" "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous" "$VERSION" >> "$notes"
+          cat "$notes" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@v8
         with:
           name: ${{ needs.sign.outputs.artifact }}
@@ -192,9 +213,8 @@ jobs:
               --title "$VERSION" --generate-notes "$apk" "$apk.sha256"
           fi
           if [[ "$listing_state" == missing ]]; then
-            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$source_tag" --jq '.body // ""' > notes.md
             github "$listing" release create "$listing_tag" --repo "$listing" --title "$VERSION" \
-              --notes-file notes.md "$apk"
+              --notes-file "$RUNNER_TEMP/lsposed-notes.md" "$apk"
           fi
           for repo in "$GITHUB_REPOSITORY" "$listing"; do
             tag=$source_tag

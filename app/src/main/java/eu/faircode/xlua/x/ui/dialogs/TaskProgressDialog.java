@@ -37,6 +37,9 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
     private String title = "Task Progress";
     private boolean cancelable = false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private boolean started;
+    private int finalStatus;
+    private String detail = "";
     private volatile boolean isCancelling = false;
 
     private final List<TaskWrapper> tasks = new ArrayList<>();
@@ -109,6 +112,7 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
 
     public TaskProgressDialog setCancelableFlag(boolean cancelable) {
         this.cancelable = cancelable;
+        setCancelable(cancelable);
         return this;
     }
 
@@ -152,6 +156,14 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
         // Set custom cancel button behavior
         dialog.setOnShowListener(dialogInterface -> {
             Button cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
+            if (finalStatus != 0) {
+                showResult(dialog);
+                return;
+            }
+            if (!cancelable) {
+                cancelButton.setVisibility(View.GONE);
+                return;
+            }
             cancelButton.setOnClickListener(v -> {
                 // Disable the button to prevent multiple clicks
                 cancelButton.setEnabled(false);
@@ -185,11 +197,17 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (finalStatus != 0) {
+            showResult((AlertDialog) requireDialog());
+            return;
+        }
+        if (started) return;
+        started = true;
         if (!tasks.isEmpty()) {
             startTaskExecution();
         } else {
-            tvTaskStatus.setText(R.string.task_no_tasks);
-            pbTaskProgress.setVisibility(View.GONE);
+            finalStatus = R.string.restore_unknown;
+            showResult((AlertDialog) requireDialog());
         }
     }
 
@@ -209,7 +227,7 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
 
                 // Update status on UI thread
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!isDetached() && !isCancelling) {
+                    if (isAdded() && !isCancelling) {
                         tvTaskStatus.setText(getString(R.string.task_executing,
                                 taskName, taskCount.get() + 1, totalTasks));
                         tvTaskDetail.setText("");
@@ -243,7 +261,7 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
 
             // All tasks completed or cancelled, update UI and notify listener
             new Handler(Looper.getMainLooper()).post(() -> {
-                if (!isDetached()) {
+                if (isAdded()) {
                     if (isCancelling) {
                         tvTaskStatus.setText(R.string.task_cancelled);
 
@@ -254,25 +272,27 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
                             }
                         }, 300);
                     } else {
-                        tvTaskStatus.setText(R.string.task_all_completed);
-
-                        // Hide the progress bar when all tasks are completed
-                        pbTaskProgress.setVisibility(View.GONE);
-
-                        if (completionListener != null) {
-                            completionListener.onAllTasksCompleted(results);
-                        }
-
-                        // Make dialog dismissible after completion
-                        Dialog dialog = getDialog();
-                        if (dialog != null) {
-                            dialog.setCancelable(true);
-                            dialog.setCanceledOnTouchOutside(true);
-                        }
+                        boolean success = results.size() == totalTasks;
+                        for (TaskResult result : results) success &= result.isSuccess();
+                        finalStatus = success ? R.string.task_all_completed : R.string.task_failed;
+                        if (getDialog() != null) showResult((AlertDialog) getDialog());
+                        if (completionListener != null) completionListener.onAllTasksCompleted(results);
                     }
                 }
             });
         });
+    }
+
+    private void showResult(AlertDialog dialog) {
+        tvTaskStatus.setText(finalStatus);
+        tvTaskDetail.setText(detail);
+        pbTaskProgress.setVisibility(View.GONE);
+        setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        Button close = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
+        close.setText(R.string.option_close);
+        close.setVisibility(View.VISIBLE);
+        close.setOnClickListener(v -> dismissAllowingStateLoss());
     }
 
     private TaskProgressCallback createCallbackForTask() {
@@ -282,7 +302,7 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
                 if (isCancelling) return;
 
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!isDetached() && !isCancelling) {
+                    if (isAdded() && !isCancelling) {
                         tvTaskStatus.setText(status);
                     }
                 });
@@ -293,7 +313,8 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
                 if (isCancelling) return;
 
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!isDetached() && !isCancelling) {
+                    if (isAdded() && !isCancelling) {
+                        TaskProgressDialog.this.detail = detail;
                         tvTaskDetail.setText(detail);
                     }
                 });
@@ -304,7 +325,7 @@ public class TaskProgressDialog extends AppCompatDialogFragment {
                 if (isCancelling) return;
 
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!isDetached() && !isCancelling) {
+                    if (isAdded() && !isCancelling) {
                         pbTaskProgress.setMax(max);
                         pbTaskProgress.setProgress(progress);
                     }

@@ -11,6 +11,7 @@ import eu.faircode.xlua.utilities.BundleUtil;
 import eu.faircode.xlua.x.xlua.commands.call.AssignHooksCommand;
 import eu.faircode.xlua.x.xlua.commands.call.ClearAppDataCommand;
 import eu.faircode.xlua.x.xlua.commands.call.DropTableCommand;
+import eu.faircode.xlua.x.xlua.commands.call.RestoreBackupCommand;
 import eu.faircode.xlua.x.xlua.commands.call.ForceStopAppCommand;
 import eu.faircode.xlua.x.xlua.commands.call.GetAppDirectoriesCommand;
 import eu.faircode.xlua.x.xlua.commands.call.GetAppInfoCommand;
@@ -62,6 +63,7 @@ public class GlobalCommandBridge {
                 .registerCall(ReportCommand.class)
 
                 .registerCall(DropTableCommand.class)
+                .registerCall(RestoreBackupCommand.class)
                 .registerCall(PutHookExCommand.class)
                 .registerCall(PutAssignmentCommand.class)
 

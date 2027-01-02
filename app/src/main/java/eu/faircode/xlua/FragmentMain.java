@@ -74,6 +74,7 @@ import eu.faircode.xlua.x.xlua.commands.query.GetAppsCommand;
 import eu.faircode.xlua.x.xlua.commands.query.GetHooksCommand;
 import eu.faircode.xlua.x.xlua.hook.AppProviderUtils;
 import eu.faircode.xlua.x.xlua.hook.AppXpPacket;
+import eu.faircode.xlua.xposed.api101.LsposedScope;
 
 
 public class FragmentMain extends Fragment implements ILoader {
@@ -448,6 +449,8 @@ public class FragmentMain extends Fragment implements ILoader {
                     Log.d(TAG, "Apps Loaded=" + ListUtil.size(appsCopy));
 
                 data.apps.addAll(appsCopy);
+                if (!hooksCopy.isEmpty())
+                    LsposedScope.checkUnusedApps(appsCopy);
             } catch (Throwable ex) {
                 data.collection = null;
                 data.groups.clear();

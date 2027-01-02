@@ -9,6 +9,7 @@ import eu.faircode.xlua.x.xlua.commands.packet.CallPacket;
 import eu.faircode.xlua.x.xlua.database.A_CODE;
 import eu.faircode.xlua.x.xlua.hook.AssignmentApi;
 import eu.faircode.xlua.x.xlua.hook.AssignmentsPacket;
+import eu.faircode.xlua.x.xlua.hook.SettingHookOwnership;
 import eu.faircode.xlua.xposed.api101.LsposedScope;
 
 /*
@@ -30,12 +31,18 @@ public class AssignHooksCommand extends CallCommandHandlerEx {
 
 
     public static A_CODE call(Context context, AssignmentsPacket packet) {
+        return call(context, packet, false);
+    }
+
+    public static A_CODE call(Context context, AssignmentsPacket packet, boolean automatic) {
         A_CODE result = A_CODE.fromBundle(XProxyContent.luaCall(
                 context,
                 "assignExHooksEx",
                 packet.toBundle()));
-        if (A_CODE.isSuccessful(result))
+        if (A_CODE.isSuccessful(result)) {
+            SettingHookOwnership.update(context, packet.getUid(), packet.getCategory(), packet.hookIds, automatic);
             LsposedScope.synchronize(context, packet.getUid(), packet.getCategory());
+        }
         return result;
     }
 }

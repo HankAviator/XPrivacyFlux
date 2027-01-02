@@ -1,16 +1,31 @@
 apply plugin: 'com.android.application'
 
+// Identify the source actually checked out, including CI's merge commit for PR builds.
+// A source archive without Git metadata must not pretend to have a commit hash.
+def debugCommit = 'unknown'
+try {
+    def gitHead = providers.exec {
+        workingDir = rootProject.projectDir
+        commandLine 'git', 'rev-parse', 'HEAD'
+        ignoreExitValue = true
+    }
+    def head = gitHead.standardOutput.asText.get().trim()
+    if (gitHead.result.get().exitValue == 0 && (head ==~ /[0-9a-f]{40}|[0-9a-f]{64}/)) {
+        debugCommit = head.substring(0, 7)
+    }
+} catch (Exception ignored) {
+    logger.info('Git commit unavailable; debug builds use the unknown suffix.')
+}
+
 android {
-    namespace "eu.faircode.xlua"
+    namespace = "eu.faircode.xlua"
     compileSdk 37
     buildToolsVersion "37.0.0"
 
     compileOptions {
-        // Keep the legacy Lua sources compatible: they contain identifiers (for
-        // example `yield`) that became restricted in newer Java source levels.
-        // JDK 17 still compiles the project, while the source language remains 8.
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        // Use the supported Java 17 language level; Android minSdk stays unchanged.
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
         applicationId "io.github.hankaviator.xprivacyflux"
@@ -20,28 +35,28 @@ android {
         // Target 35+ enforces edge-to-edge and places action items below the
         // status bar, so stay on 34 until the Material 3 UI migration is ready.
         targetSdk 34
-        versionCode 177
-        versionName "1.8.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        versionCode 178
+        versionName "1.9.0"
         // The Android package version and the XPL command protocol are separate.
         // Changing versionCode must not silently change bridge compatibility.
         buildConfigField "String", "BRIDGE_VERSION", '"1.5.5"'
     }
 
     lint {
-        checkReleaseBuilds false
-        // Or, if you prefer, you can continue to check for errors in release builds,
-        // but continue the build even when errors are found:
-        abortOnError false
+        checkReleaseBuilds = false
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
     }
 
     buildFeatures {
-        buildConfig true
-        viewBinding true
+        buildConfig = true
+        viewBinding = true
     }
 
     buildTypes {
         release {
-            shrinkResources false
+            shrinkResources = false
             // XPL-EX loads hooks, Lua bridges and JSON-backed classes dynamically.
             // R8 breaks this runtime path even when the app classes are kept, so
             // release must preserve the same hook behavior as the working debug APK.
@@ -50,8 +65,10 @@ android {
         }
 
         debug {
+            versionNameSuffix = "-debug-${debugCommit}"
+            if (project.hasProperty("smoke")) applicationIdSuffix ".smoke"
             debuggable true
-            shrinkResources false
+            shrinkResources = false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -128,6 +145,9 @@ dependencies {
 
     implementation 'com.getkeepsafe.taptargetview:taptargetview:1.14.0'
 
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'junit:junit:4.13.2'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 

@@ -269,7 +269,7 @@ public class AssignmentPacket extends PacketBase implements IBundleData, IParcel
         obj.put(FIELD_USER, this.getUserId(true));
         obj.put(FIELD_CATEGORY, this.getCategory());
 
-        obj.put(FIELD_HOOK, this.hook);
+        obj.put(FIELD_HOOK, getHookId());
 
 
         obj.put(FIELD_INSTALLED, this.installed);
