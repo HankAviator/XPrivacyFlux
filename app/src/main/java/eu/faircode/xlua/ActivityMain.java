@@ -303,7 +303,6 @@ public class ActivityMain extends ActivityBase {
         drawerList.setAdapter(drawerArray);
         //whatsNew
         initCore();
-        ModuleUpdateChecker.check(this);
     }
 
     @Override

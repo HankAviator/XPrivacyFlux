@@ -54,8 +54,6 @@
     <string name="menu_whats_new_button" translatable="false">What\'s new</string>
 
     <string name="whats_new"><![CDATA[<b>XPrivacyFlux v1.9.0</b><br><br>Logs can be filtered by type and sorted. Backups are validated before selected sections are restored together. Saved settings now keep LSPosed scope aligned with the hooks in use.<br><br><a href="https://github.com/HankAviator/XPrivacyFlux">GitHub project</a>]]></string>
-    <string name="module_update_available_title">XPL-EX-NEXT update</string>
-    <string name="module_update_available_message">Version %1$s is available. Download and install the signed update?</string>
 
     <string name="warning_bulk_check" translatable="false">Selecting this will Enable Every Hook Possible (Super Highly NOT recommended). Why ? Why use a BOMB causing Chaos, when you should Enable what you think is best Needed for your situation.\n\nRemember, in Settings "unique" Filter is everything that can be used to Identify you, the rest does not matter. \n\nIf you Continue, you are NOT to ask for Help if Target App Crashes or acts abnormally, you accept such behaviour due to a lack of patience. (Do NOT ask for Help if App Crashes when you Select all at once) \n\nSelect what is NEEDED by Testing, Trying, or FAQ. \n\n\nOnce you click (ok) this Dialog will never Appear again hence the Long Timeout (READ THIS DAMN MESSAGE!!!)</string>
     <string name="warning_bulk_check_title" translatable="false">Select all Hooks ?</string>
