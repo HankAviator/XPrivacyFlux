@@ -65,6 +65,7 @@ import eu.faircode.xlua.x.xlua.database.A_CODE;
 import eu.faircode.xlua.x.xlua.database.ActionFlag;
 import eu.faircode.xlua.x.xlua.database.ActionPacket;
 import eu.faircode.xlua.x.xlua.hook.PackageHookContext;
+import eu.faircode.xlua.x.xlua.hook.SettingHookOwnership;
 import eu.faircode.xlua.x.xlua.hook.SettingHookAutoActivator;
 import eu.faircode.xlua.x.xlua.identity.UserIdentity;
 import eu.faircode.xlua.x.xlua.settings.SettingHolder;
@@ -349,14 +350,18 @@ public class SettingExFragment
                         .setDelay(0) // 5 second delay before OK is enabled
                         .setImage(R.drawable.ic_warining_one) // Optional warning icon
                         .onConfirm(() -> {
+                            boolean deleted = false;
                             for(SettingHolder holder : holders) {
                                 if(A_CODE.isSuccessful(PutSettingExCommand.call(context, holder, getUserContext(), getUserContext().isKill(), true))) {
+                                    deleted = true;
                                     holder.setValue(null, true);
                                     holder.ensureUiUpdated(Str.EMPTY);
                                     holder.setNameLabelColor(context);
                                     holder.notifyUpdate(sharedRegistry.notifier);
                                 }
                             }
+                            if (deleted)
+                                SettingHookOwnership.afterDelete(context, getUserContext());
                         })
                         .show(getFragmentMan(), getString(R.string.title_confirm));
 
@@ -547,6 +552,8 @@ public class SettingExFragment
                                 }
                             }
 
+                            if (!changed.isEmpty())
+                                SettingHookOwnership.afterDelete(context, getUserContext());
                             onItemsChange(changed);
                         })
                         .show(getFragmentMan(), getString(R.string.title_confirm));
