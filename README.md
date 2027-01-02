@@ -2,7 +2,7 @@
 
 XPrivacyFlux lets you change what individual Android apps receive when they ask for device information. Try one value in one app and check the result in its logs.
 
-[Download the APK](https://github.com/HankAviator/XPrivacyFlux/releases/latest) · [User guide](APPHELP.md) · [Troubleshooting](FAQ.md) · [Report a bug](https://github.com/HankAviator/XPrivacyFlux/issues/new?template=bug_report.yml)
+[Download the APK](https://github.com/HankAviator/XPrivacyFlux/releases/latest) · [User guide](docs/user-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [Report a bug](https://github.com/HankAviator/XPrivacyFlux/issues/new?template=bug_report.yml)
 
 ## Install
 
@@ -29,15 +29,17 @@ XPrivacyFlux lets you change what individual Android apps receive when they ask 
   <img src="docs/screenshots/logs.png" width="30%" alt="Usage logs filtered by a search term and ordered newest first">
 </p>
 
-Captured on Android 16 from the development build with sample log entries. See the [guide](APPHELP.md) for backup options and filter behavior.
+Captured on Android 16 from the development build with sample log entries. See the [guide](docs/user-guide.md) for backup options and filter behavior.
 
 ## Limits and recovery
 
 Only calls covered by active hooks can change. Apps may cache information or read it through another API, native code or a server. Keep Android permissions configured appropriately. Avoid experimenting on critical system components.
 
-If an app breaks, remove that app from XPrivacyFlux scope in LSPosed and restart it. If the problem affects the whole phone, disable XPrivacyFlux in LSPosed and reboot. See [recovery instructions](FAQ.md#how-do-i-recover) before deleting data.
+If an app breaks, remove that app from XPrivacyFlux scope in LSPosed and restart it. If the problem affects the whole phone, disable XPrivacyFlux in LSPosed and reboot. See [recovery instructions](docs/troubleshooting.md#how-do-i-recover) before deleting data.
 
 ## Development
+
+See the [developer documentation](docs/development.md) for maintained references and test guidance.
 
 Use `dev` for changes and testing. Releases come from `master`. With JDK 21, Android SDK platform 37.0 and build tools 37.0.0 installed, run these commands from the repository root.
 
