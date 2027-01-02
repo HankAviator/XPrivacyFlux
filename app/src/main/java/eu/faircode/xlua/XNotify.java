@@ -1,5 +1,7 @@
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.PendingIntent;
@@ -62,7 +64,7 @@ public class XNotify {
         try {
 
             // Get group name
-            String name = hook.getGroup().toLowerCase().replaceAll("[^a-z]", "_");
+            String name = IdentifierCase.groupResourceSuffix(hook.getGroup());
             int resId = resources.getIdentifier("group_" + name, "string", BuildConfig.APPLICATION_ID);
             String group = (resId == 0 ? report.hookId : resources.getString(resId));
 

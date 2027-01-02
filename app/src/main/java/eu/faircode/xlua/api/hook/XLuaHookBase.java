@@ -1,5 +1,7 @@
 package eu.faircode.xlua.api.hook;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.Context;
 import android.os.Build;
 import android.text.TextUtils;
@@ -116,19 +118,19 @@ public class XLuaHookBase {
     }
 
     public boolean containsQuery(String query, boolean checkSettings, boolean checkMethod, boolean checkClass, boolean falseIfGroupContains) {
-        if(falseIfGroupContains && this.group != null && this.group.toLowerCase().contains(query))
+        if(falseIfGroupContains && this.group != null && IdentifierCase.fold(this.group).contains(query))
             return false;
-        if(this.name != null && this.name.toLowerCase().contains(query))
+        if(this.name != null && IdentifierCase.fold(this.name).contains(query))
             return true;
-        if(this.getObjectId() != null && this.getObjectId().toLowerCase().contains(query))
+        if(this.getObjectId() != null && IdentifierCase.fold(this.getObjectId()).contains(query))
             return true;
-        if(checkMethod && this.methodName != null && this.methodName.toLowerCase().contains(query))
+        if(checkMethod && this.methodName != null && IdentifierCase.fold(this.methodName).contains(query))
             return true;
-        if(checkClass && this.className != null && this.className.toLowerCase().contains(query))
+        if(checkClass && this.className != null && IdentifierCase.fold(this.className).contains(query))
             return true;
         if(checkSettings && this.settings != null && this.settings.length > 0) {
             for(String s : settings) {
-                if(s.toLowerCase().contains(query))
+                if(IdentifierCase.fold(s).contains(query))
                     return true;
             }
         }

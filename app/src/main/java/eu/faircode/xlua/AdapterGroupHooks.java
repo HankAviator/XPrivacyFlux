@@ -1,5 +1,7 @@
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
@@ -174,7 +176,7 @@ public class AdapterGroupHooks extends RecyclerView.Adapter<AdapterGroupHooks.Vi
 
                 if (!StringUtil.isValidAndNotWhitespaces(query)) results.putAll(visible);
                 else {
-                    String q = query.toString().toLowerCase().trim();
+                    String q = IdentifierCase.fold(query.toString()).trim();
                     if(q.equals("!")) {
                         results.putAll(visible);
                     }else {
@@ -184,18 +186,18 @@ public class AdapterGroupHooks extends RecyclerView.Adapter<AdapterGroupHooks.Vi
 
                         for(Map.Entry<HookGroup, List<XLuaHook>> e : visible.entrySet()) {
                             HookGroup group = e.getKey();
-                            if(SettingUtil.cleanSettingName(group.name).toLowerCase().contains(q) ||
-                                    group.name.toLowerCase().contains(q) ||
-                                    group.title.toLowerCase().contains(q) ||
+                            if(IdentifierCase.fold(SettingUtil.cleanSettingName(group.name)).contains(q) ||
+                                    IdentifierCase.fold(group.name).contains(q) ||
+                                    IdentifierCase.fold(group.title).contains(q) ||
                                     filterSubHooks) {
                                 List<XLuaHook> hooks = new ArrayList<>();
                                 if(filterSubHooks) {
                                     for(XLuaHook h : group.getHooks()) {
-                                        if(h.getObjectId().toLowerCase().contains(q))
+                                        if(IdentifierCase.fold(h.getObjectId()).contains(q))
                                             hooks.add(h);
                                         else {
                                             for(LuaSettingExtended s : h.getManagedSettings()) {
-                                                if(s.getName().toLowerCase().contains(q) || SettingUtil.cleanSettingName(s.getName()).toLowerCase().contains(q)) {
+                                                if(IdentifierCase.fold(s.getName()).contains(q) || IdentifierCase.fold(SettingUtil.cleanSettingName(s.getName())).contains(q)) {
                                                     hooks.add(h);
                                                     break;
                                                 }

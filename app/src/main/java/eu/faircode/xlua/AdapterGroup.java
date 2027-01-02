@@ -19,6 +19,8 @@
 
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -232,7 +234,7 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
 
             for (XHook hook : universalHooks) {
                 if(!Str.isEmpty(hook.group) &&
-                        !hook.group.toLowerCase().startsWith("intercept.") &&
+                        !IdentifierCase.isInterceptGroup(hook.group) &&
                         (hook.enabled == null || Boolean.TRUE.equals(hook.enabled)) &&
                         UniversalGamingSpoof.includesGroup(
                                 hook.group, deviceBrand, deviceManufacturer) &&
@@ -242,7 +244,7 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
 
             for (XHook hook : hooks) {
                 if(!Str.isEmpty(hook.group) &&
-                        !hook.group.toLowerCase().startsWith("intercept.") &&
+                        !IdentifierCase.isInterceptGroup(hook.group) &&
                         (hook.enabled == null || Boolean.TRUE.equals(hook.enabled))) {
                     LuaHooksGroup group = map.get(hook.group);
                     if(group == null) {
@@ -250,7 +252,7 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
                         map.put(hook.group, group);
 
                         Resources resources = context.getResources();
-                        String name = hook.group.toLowerCase().replaceAll("[^a-z]", "_");
+                        String name = IdentifierCase.groupResourceSuffix(hook.group);
                         group.id = resources.getIdentifier("group_" + name, "string", context.getPackageName());
                         group.name = hook.group;
                         group.title = (group.id > 0 ? resources.getString(group.id) : hook.group);
@@ -270,7 +272,7 @@ public class AdapterGroup extends RecyclerView.Adapter<AdapterGroup.ViewHolder> 
                     if(assignment.hookObj != null && !Str.isEmpty(assignment.getHookId())) {
                         String groupName = assignment.hookObj.group;
                         if(!Str.isEmpty(groupName) &&
-                                !groupName.toLowerCase().startsWith("intercept.") &&
+                                !IdentifierCase.isInterceptGroup(groupName) &&
                                 (assignment.hookObj.enabled == null || Boolean.TRUE.equals(assignment.hookObj.enabled))) {
                             boolean matchesGroup = assignment.hookObj.group.equals(groupId)
                                     || (UniversalGamingSpoof.isVirtualGroup(groupId)

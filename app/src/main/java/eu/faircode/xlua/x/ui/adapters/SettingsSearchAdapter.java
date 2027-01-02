@@ -1,5 +1,7 @@
 package eu.faircode.xlua.x.ui.adapters;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -220,10 +222,10 @@ public class SettingsSearchAdapter extends BaseAdapter implements Filterable {
             } else {
                 // Perform filtering operation
                 List<SettingHolder> filteredList = new ArrayList<>();
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = IdentifierCase.fold(constraint.toString()).trim();
                 for (SettingHolder setting : originalSettings) {
-                    if (    setting.getNameNice().toLowerCase().contains(filterPattern) ||
-                            setting.getName().toLowerCase().contains(filterPattern) ||
+                    if (    IdentifierCase.fold(setting.getNameNice()).contains(filterPattern) ||
+                            IdentifierCase.fold(setting.getName()).contains(filterPattern) ||
                             Str.contains(setting.getDescription(), filterPattern, true) ||
                     Str.contains(setting.getContainerName(), filterPattern, true)) {
                         filteredList.add(setting);

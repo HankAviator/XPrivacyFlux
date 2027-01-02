@@ -1,5 +1,7 @@
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.Editable;
@@ -538,13 +540,13 @@ public class AdapterSetting extends RecyclerView.Adapter<AdapterSetting.ViewHold
                 try {
                     if (TextUtils.isEmpty(query)) results.addAll(visible);
                     else {
-                        String q = query.toString().toLowerCase().trim();
+                        String q = IdentifierCase.fold(query.toString()).trim();
                         for(LuaSettingExtended setting : visible) {
-                            if(setting.getName().toLowerCase().contains(q))
+                            if(IdentifierCase.fold(setting.getName()).contains(q))
                                 results.add(setting);
-                            else if(setting.getValue() != null && setting.getValue().toLowerCase().contains(q))
+                            else if(setting.getValue() != null && IdentifierCase.fold(setting.getValue()).contains(q))
                                 results.add(setting);
-                            else if(SettingUtil.cleanSettingName(setting.getName()).toLowerCase().contains(q))
+                            else if(IdentifierCase.fold(SettingUtil.cleanSettingName(setting.getName())).contains(q))
                                 results.add(setting);
                         }
                     }

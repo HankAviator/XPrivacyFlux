@@ -1,0 +1,25 @@
+package eu.faircode.xlua.utilities;
+
+import java.util.Locale;
+
+/** Case normalization for identifiers and the queries used to find them. */
+public final class IdentifierCase {
+    private IdentifierCase() {}
+
+    public static String fold(String value) {
+        return value == null ? null : value.toLowerCase(Locale.ROOT);
+    }
+
+    public static boolean inCollection(String identifier, String collection) {
+        return identifier != null && collection != null
+                && fold(identifier).startsWith(fold(collection) + ".");
+    }
+
+    public static boolean isInterceptGroup(String group) {
+        return group != null && fold(group).startsWith("intercept.");
+    }
+
+    public static String groupResourceSuffix(String group) {
+        return fold(group).replaceAll("[^a-z]", "_");
+    }
+}

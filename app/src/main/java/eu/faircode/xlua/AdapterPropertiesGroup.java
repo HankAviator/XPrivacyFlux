@@ -1,5 +1,7 @@
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.Editable;
@@ -366,14 +368,14 @@ public class AdapterPropertiesGroup extends RecyclerView.Adapter<AdapterProperti
                 List<MockPropGroupHolder> results = new ArrayList<>();
                 if (!StringUtil.isValidAndNotWhitespaces(query)) results.addAll(visible);
                 else {
-                    String q = query.toString().toLowerCase().trim();
+                    String q = IdentifierCase.fold(query.toString()).trim();
                     for(MockPropGroupHolder p : visible) {
-                        if(p.getSettingName().toLowerCase().contains(q)) results.add(p);
-                        else if(p.getValue() != null && p.getValue().toLowerCase().contains(q)) results.add(p);
-                        else if(SettingUtil.cleanSettingName(p.getSettingName()).toLowerCase().contains(q)) results.add(p);
+                        if(IdentifierCase.fold(p.getSettingName()).contains(q)) results.add(p);
+                        else if(p.getValue() != null && IdentifierCase.fold(p.getValue()).contains(q)) results.add(p);
+                        else if(IdentifierCase.fold(SettingUtil.cleanSettingName(p.getSettingName())).contains(q)) results.add(p);
                         else {
                             for(MockPropSetting s : p.getProperties()) {
-                                if(s.getName().toLowerCase().contains(q)) {
+                                if(IdentifierCase.fold(s.getName()).contains(q)) {
                                     results.add(p);
                                     break;
                                 }

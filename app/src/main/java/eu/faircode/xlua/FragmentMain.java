@@ -19,6 +19,8 @@
 
 package eu.faircode.xlua;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -325,7 +327,7 @@ public class FragmentMain extends Fragment implements ILoader {
 
                 ListUtil.filterCondition(data.hooks, (o) ->
                         !Str.isEmpty(o.group) &&
-                                !o.group.toLowerCase().startsWith("intercept.") &&
+                                !IdentifierCase.isInterceptGroup(o.group) &&
                                 (o.enabled == null || Boolean.TRUE.equals(o.enabled)));
 
                 rvAdapter.set(data.collection, data.hooks, data.apps);
@@ -418,7 +420,7 @@ public class FragmentMain extends Fragment implements ILoader {
 
                 if(ListUtil.isValid(groupsCopy)) {
                     for(String name : groupsCopy) {
-                        String g = name.toLowerCase().replaceAll("[^a-z]", "_");
+                        String g = IdentifierCase.groupResourceSuffix(name);
                         int id = res.getIdentifier("group_" + g, "string", getContext().getPackageName());
 
                         XUiGroup group = new XUiGroup();

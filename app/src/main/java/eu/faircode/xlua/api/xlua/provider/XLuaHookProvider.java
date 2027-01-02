@@ -1,5 +1,7 @@
 package eu.faircode.xlua.api.xlua.provider;
 
+import eu.faircode.xlua.utilities.IdentifierCase;
+
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.Bundle;
@@ -101,7 +103,7 @@ public class XLuaHookProvider {
 
         Resources res = context.getResources();
         for(String name : groups) {
-            String g = name.toLowerCase().replaceAll("[^a-z]", "_");
+            String g = IdentifierCase.groupResourceSuffix(name);
             int id = res.getIdentifier("group_" + g, "string", context.getPackageName());
 
             XUiGroup group = new XUiGroup();
