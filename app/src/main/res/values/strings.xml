@@ -881,9 +881,6 @@
     <string name="advanced_debug_logs_summary">Enable detailed logs for troubleshooting</string>
     <string name="advanced_skip_warnings">Skip Warnings</string>
     <string name="advanced_skip_warnings_summary">Do not show module status warnings at startup</string>
-    <string name="advanced_navigation">NAVIGATION</string>
-    <string name="advanced_transparent_navbar">Transparent Navigation Bar</string>
-    <string name="advanced_transparent_navbar_summary">Draw the application behind the navigation area</string>
     <string name="advanced_experimental">EXPERIMENTAL</string>
     <string name="msg_settings_applied_summary">Settings applied: %1$d; failed: %2$d</string>
     <string name="task_no_tasks">No tasks to execute</string>

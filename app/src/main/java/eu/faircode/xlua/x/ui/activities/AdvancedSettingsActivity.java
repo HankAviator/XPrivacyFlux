@@ -209,13 +209,6 @@ public class AdvancedSettingsActivity extends ActivityBase {
             showMessage(R.string.advanced_setting_applied);
         });
 
-        MaterialSwitch transparentNavbar = settingsView.findViewById(R.id.switch_transparent_navbar);
-        transparentNavbar.setChecked(getTransparentNavbar());
-        transparentNavbar.setOnCheckedChangeListener((button, checked) -> {
-            setTransparentNavbar(checked);
-            forceEdgeToEdgeUpdate();
-            showMessage(R.string.advanced_setting_applied);
-        });
     }
 
     private void bindExperimentalSettings() {

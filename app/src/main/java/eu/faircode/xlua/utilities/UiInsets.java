@@ -17,20 +17,20 @@ public final class UiInsets {
     private UiInsets() {
     }
 
-    public static void enableEdgeToEdge(Activity activity, boolean lightTheme, boolean transparentNavbar) {
+    public static void enableEdgeToEdge(Activity activity) {
         WindowCompat.setDecorFitsSystemWindows(activity.getWindow(), false);
-        updateSystemBarAppearance(activity, lightTheme, transparentNavbar);
+        updateSystemBarAppearance(activity);
     }
 
-    public static void updateSystemBarAppearance(Activity activity, boolean lightTheme, boolean transparentNavbar) {
+    public static void updateSystemBarAppearance(Activity activity) {
         Window window = activity.getWindow();
         window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(transparentNavbar ? Color.TRANSPARENT : Color.BLACK);
+        window.setNavigationBarColor(Color.BLACK);
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
         if (controller != null) {
             // All redesigned screens use a red toolbar behind the status bar.
             controller.setAppearanceLightStatusBars(false);
-            controller.setAppearanceLightNavigationBars(lightTheme && transparentNavbar);
+            controller.setAppearanceLightNavigationBars(false);
         }
     }
 

@@ -169,7 +169,7 @@ public class ActivityBase extends AppCompatActivity {
     }
 
     public void forceEdgeToEdgeUpdate() {
-        UiInsets.enableEdgeToEdge(this, THEME_LIGHT.equals(resolvedTheme), getTransparentNavbar());
+        UiInsets.enableEdgeToEdge(this);
     }
 
     /** Connects the 1.5.8-style in-layout toolbar without duplicating inset code. */
@@ -186,7 +186,7 @@ public class ActivityBase extends AppCompatActivity {
     }
 
     private void applyNavigationBarPreference() {
-        UiInsets.updateSystemBarAppearance(this, THEME_LIGHT.equals(resolvedTheme), getTransparentNavbar());
+        UiInsets.updateSystemBarAppearance(this);
     }
 
     public String getThemeName() {
@@ -209,12 +209,4 @@ public class ActivityBase extends AppCompatActivity {
         return preferences().getBoolean("system_apps_color", false);
     }
 
-    public void setTransparentNavbar(boolean enabled) {
-        preferences().edit().putBoolean("transparent_navbar", enabled).apply();
-        applyNavigationBarPreference();
-    }
-
-    public boolean getTransparentNavbar() {
-        return preferences().getBoolean("transparent_navbar", false);
-    }
 }
