@@ -13,13 +13,15 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 import eu.faircode.xlua.BuildConfig;
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.api.xstandard.interfaces.IJsonSerial;
-import eu.faircode.xlua.utilities.JSONUtil;
 import eu.faircode.xlua.x.Str;
-import eu.faircode.xlua.x.data.utils.ArrayUtils;
 import eu.faircode.xlua.x.data.utils.ListUtil;
 import eu.faircode.xlua.x.ui.adapters.hooks.elements.XHook;
 import eu.faircode.xlua.x.xlua.LibUtil;
@@ -173,279 +175,113 @@ public class XBackup implements IJsonSerial {
     public JSONObject toJSONObject() throws JSONException {
         JSONObject obj = new JSONObject();
 
-        if(DebugUtil.isDebug())
-            Log.d(TAG, "ToJson, Dump=" + dumpLog());
-
-        try {
-            obj.put(FIELD_NAME, Str.getNonNullString(name, "null"));
-            obj.put(FIELD_APP_VERSION, Str.getNonNullString(appVersion, BuildConfig.VERSION_NAME));
-            obj.put(FIELD_DATE, date > 0 ? date : System.currentTimeMillis());
-            if(DebugUtil.isDebug())
-                Log.d(TAG, Str.fm("(0) Pushing (%s) Definitions to JSON, Name (%s) App Version (%s) Date (%s)",
-                        ListUtil.size(definitions),
-                        name,
-                        appVersion,
-                        date));
-
-            // Handle definition array
-            if (ListUtil.isValid(definitions)) {
-                JSONArray definitionArray = new JSONArray();
-                for (XHook hook : definitions) {
-                    try {
-                        if (hook == null)
-                            continue;
-
-                        JSONObject hookObj = hook.toJSONObject();
-                        if (hookObj != null)
-                            definitionArray.put(hookObj);
-
-                    } catch (Exception e) {
-                        if (DebugUtil.isDebug())
-                            Log.e(TAG, "Error serializing hook: " + e);
-                    }
-                }
-                if (ArrayUtils.isValid(definitionArray))
-                    obj.put(FIELD_DEFINITION, definitionArray);
-            }
-
-            if(DebugUtil.isDebug())
-                Log.d(TAG, Str.fm("(1) Finished Pushing (%s) Definitions to JSON, now Pushing Scripts (%s)",
-                        ListUtil.size(definitions),
-                        ListUtil.size(scripts)));
-
-            // Handle script array
-            if (ListUtil.isValid(scripts)) {
-                JSONArray scriptArray = new JSONArray();
-                for (XScript script : scripts) {
-                    try {
-                        if (script == null)
-                            continue;
-
-                        JSONObject scriptObj = script.toJSONObject();
-                        if (scriptObj != null)
-                            scriptArray.put(scriptObj);
-
-                    } catch (Exception e) {
-                        if (DebugUtil.isDebug())
-                            Log.e(TAG, "Error serializing script: " + e);
-                    }
-                }
-                if (ArrayUtils.isValid(scriptArray))
-                    obj.put(FIELD_SCRIPT, scriptArray);
-            }
-
-            if(DebugUtil.isDebug())
-                Log.d(TAG, Str.fm("(2) Finished Pushing (%s) Script to JSON, now Pushing Assignments (%s)",
-                        ListUtil.size(scripts),
-                        ListUtil.size(assignments)));
-
-            // Handle assignments array
-            if (ListUtil.isValid(assignments)) {
-                JSONArray assignmentArray = new JSONArray();
-                for (AssignmentPacket assignment : assignments) {
-                    try {
-                        if (assignment == null)
-                            continue;
-
-                        if(Str.isEmpty(assignment.getHookId()))
-                            continue;
-
-                        JSONObject assignObj = assignment.toJSONObject();
-                        if (assignObj != null)
-                            assignmentArray.put(assignObj);
-
-                    } catch (Exception e) {
-                        if (DebugUtil.isDebug())
-                            Log.e(TAG, "Error serializing assignment: " + e);
-                    }
-                }
-                if (ArrayUtils.isValid(assignmentArray))
-                    obj.put(FIELD_ASSIGNMENTS, assignmentArray);
-            }
-
-            if(DebugUtil.isDebug())
-                Log.d(TAG, Str.fm("(3) Finished Pushing (%s) Assignments to JSON, now Pushing Settings (%s)",
-                        ListUtil.size(assignments),
-                        ListUtil.size(settings)));
-
-            // Handle settings array
-            if (ListUtil.isValid(settings)) {
-                JSONArray settingsArray = new JSONArray();
-                for (SettingPacket setting : settings) {
-                    try {
-                        if (setting == null)
-                            continue;
-
-                        if(setting.value == null)
-                            continue;
-
-                        JSONObject settingObj = setting.toJSONObject();
-                        if (settingObj != null)
-                            settingsArray.put(settingObj);
-
-                    } catch (Exception e) {
-                        if (DebugUtil.isDebug())
-                            Log.e(TAG, "Error serializing setting: " + e);
-                    }
-                }
-                if (ArrayUtils.isValid(settingsArray))
-                    obj.put(FIELD_SETTINGS, settingsArray);
-            }
-        } catch (Exception e) {
-            if (DebugUtil.isDebug())
-                Log.e(TAG, "Error creating JSON object: " + e);
+        obj.put(FIELD_NAME, Str.getNonNullString(name, "null"));
+        obj.put(FIELD_APP_VERSION, Str.getNonNullString(appVersion, BuildConfig.VERSION_NAME));
+        obj.put(FIELD_DATE, date > 0 ? date : System.currentTimeMillis());
+        if (!definitions.isEmpty()) {
+            JSONArray rows = new JSONArray();
+            for (XHook hook : definitions) rows.put(hook.toJSONObject());
+            obj.put(FIELD_DEFINITION, rows);
         }
-
-        if(DebugUtil.isDebug()) {
-            String json = Str.ensureNoDoubleNewLines(JSONUtil.objectToString(obj));
-            Log.d(TAG, "To JSON Result Raw=" + json);
+        if (!scripts.isEmpty()) {
+            JSONArray rows = new JSONArray();
+            for (XScript script : scripts) rows.put(script.toJSONObject());
+            obj.put(FIELD_SCRIPT, rows);
         }
-
+        if (!assignments.isEmpty()) {
+            JSONArray rows = new JSONArray();
+            for (AssignmentPacket assignment : assignments) rows.put(assignment.toJSONObject());
+            obj.put(FIELD_ASSIGNMENTS, rows);
+        }
+        if (!settings.isEmpty()) {
+            JSONArray rows = new JSONArray();
+            for (SettingPacket setting : settings) rows.put(setting.toJSONObject());
+            obj.put(FIELD_SETTINGS, rows);
+        }
         return obj;
     }
 
+    private static JSONArray rows(JSONObject obj, String key) throws JSONException {
+        return obj.has(key) ? obj.getJSONArray(key) : new JSONArray();
+    }
+
+    private static String required(JSONObject row, String field) throws JSONException {
+        Object value = row.get(field);
+        if (!(value instanceof String) || ((String) value).trim().isEmpty())
+            throw new JSONException("Invalid " + field);
+        return (String) value;
+    }
+
+    private static void checkKey(Set<String> keys, JSONObject row, String field) throws JSONException {
+        Object user = row.get("user");
+        if (!(user instanceof Integer) || (int) user < 0)
+            throw new JSONException("Invalid user");
+        String key = new JSONArray().put(user).put(required(row, "category")).put(required(row, field)).toString();
+        if (!keys.add(key)) throw new JSONException("Duplicate " + field);
+    }
+
     @Override
-    public void fromJSONObject(JSONObject obj) {
-        if (obj == null)
-            return;
-        try {
-            // Core fields with safe defaults
-            this.name = obj.optString(FIELD_NAME, "null");
-            this.appVersion = obj.optString(FIELD_APP_VERSION, BuildConfig.VERSION_NAME);
-            this.date = obj.optLong(FIELD_DATE, System.currentTimeMillis());
-
-            // Ensure lists are initialized
-            definitions.clear();
-            scripts.clear();
-            assignments.clear();
-            settings.clear();
-
-            // Parse definition array safely
-            try {
-                JSONArray definitionArray = obj.optJSONArray(FIELD_DEFINITION);
-                if(DebugUtil.isDebug())
-                    Log.d(TAG, Str.fm("(1) Iterating Json Array, Count=" + ArrayUtils.safeLength(definitionArray)));
-
-                if (ArrayUtils.isValid(definitionArray)) {
-                    for (int i = 0; i < definitionArray.length(); i++) {
-                        try {
-                            JSONObject hookObj = definitionArray.optJSONObject(i);
-                            if (hookObj != null) {
-                                XHook hook = XHook.create(hookObj);
-                                //hook.fromJSONObject(hookObj);
-                                definitions.add(hook);
-                            }
-                        } catch (Exception e) {
-                            if (DebugUtil.isDebug()) {
-                                Log.e(TAG, "Error parsing hook at index " + i + ": " + e);
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                if (DebugUtil.isDebug()) {
-                    Log.e(TAG, "Error parsing definitions array: " + e);
-                }
-            }
-
-            // Parse script array safely
-            try {
-                JSONArray scriptArray = obj.optJSONArray(FIELD_SCRIPT);
-                if(DebugUtil.isDebug())
-                    Log.d(TAG, Str.fm("(2) Iterating Json Array, Count=" + ArrayUtils.safeLength(scriptArray)));
-
-                if (ArrayUtils.isValid(scriptArray)) {
-                    for (int i = 0; i < scriptArray.length(); i++) {
-                        try {
-                            JSONObject scriptObj = scriptArray.optJSONObject(i);
-                            if (scriptObj != null) {
-                                XScript script = new XScript();
-                                script.fromJSONObject(scriptObj);
-                                scripts.add(script);
-                            }
-                        } catch (Exception e) {
-                            if (DebugUtil.isDebug()) {
-                                Log.e(TAG, "Error parsing script at index " + i + ": " + e);
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                if (DebugUtil.isDebug()) {
-                    Log.e(TAG, "Error parsing scripts array: " + e);
-                }
-            }
-
-            // Parse assignments array safely
-            try {
-                JSONArray assignmentArray = obj.optJSONArray(FIELD_ASSIGNMENTS);
-                if(DebugUtil.isDebug())
-                    Log.d(TAG, Str.fm("(3) Iterating Json Array, Count=" + ArrayUtils.safeLength(assignmentArray)));
-
-                if (ArrayUtils.isValid(assignmentArray)) {
-                    for (int i = 0; i < assignmentArray.length(); i++) {
-                        try {
-                            JSONObject assignObj = assignmentArray.optJSONObject(i);
-                            if (assignObj != null) {
-                                AssignmentPacket assignment = new AssignmentPacket();
-                                assignment.fromJSONObject(assignObj);
-                                if(Str.isEmpty(assignment.getHookId()))
-                                    continue;
-
-                                assignments.add(assignment);
-                            }
-                        } catch (Exception e) {
-                            if (DebugUtil.isDebug()) {
-                                Log.e(TAG, "Error parsing assignment at index " + i + ": " + e);
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                if (DebugUtil.isDebug()) {
-                    Log.e(TAG, "Error parsing assignments array: " + e);
-                }
-            }
-
-            // Parse settings array safely
-            try {
-                JSONArray settingsArray = obj.optJSONArray(FIELD_SETTINGS);
-                if(DebugUtil.isDebug())
-                    Log.d(TAG, Str.fm("(4) Iterating Json Array, Count=" + ArrayUtils.safeLength(settingsArray)));
-
-                if (ArrayUtils.isValid(settingsArray)) {
-                    for (int i = 0; i < settingsArray.length(); i++) {
-                        try {
-                            JSONObject settingObj = settingsArray.optJSONObject(i);
-                            if (settingObj != null) {
-                                SettingPacket setting = new SettingPacket();
-                                setting.fromJSONObject(settingObj);
-                                if(setting.value == null)
-                                    continue;
-
-                                settings.add(setting);
-                            }
-                        } catch (Exception e) {
-                            if (DebugUtil.isDebug()) {
-                                Log.e(TAG, "Error parsing setting at index " + i + ": " + e);
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                if (DebugUtil.isDebug()) {
-                    Log.e(TAG, "Error parsing settings array: " + e);
-                }
-            }
-
-        } catch (Exception e) {
-            if (DebugUtil.isDebug()) {
-                Log.e(TAG, "Error parsing JSON object: " + e);
-            }
+    public void fromJSONObject(JSONObject obj) throws JSONException {
+        reset();
+        name = obj.optString(FIELD_NAME, "null");
+        appVersion = obj.optString(FIELD_APP_VERSION, BuildConfig.VERSION_NAME);
+        date = obj.optLong(FIELD_DATE, System.currentTimeMillis());
+        Set<String> keys = new HashSet<>();
+        JSONArray data = rows(obj, FIELD_SETTINGS);
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject row = data.getJSONObject(i);
+            checkKey(keys, row, "name");
+            if (!(row.get("value") instanceof String)) throw new JSONException("Invalid setting value");
+            SettingPacket setting = new SettingPacket();
+            setting.fromJSONObject(row);
+            settings.add(setting);
         }
+        keys.clear();
+        data = rows(obj, FIELD_ASSIGNMENTS);
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject row = data.getJSONObject(i);
+            checkKey(keys, row, "hook");
+            AssignmentPacket assignment = new AssignmentPacket();
+            assignment.fromJSONObject(row);
+            if (assignment.getHookId() == null) throw new JSONException("Invalid assignment");
+            assignments.add(assignment);
+        }
+        Map<String, String> sources = new HashMap<>();
+        data = rows(obj, FIELD_SCRIPT);
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject row = data.getJSONObject(i);
+            String key = scriptKey(required(row, "name"));
+            if (key.isEmpty() || sources.put(key, required(row, "code")) != null)
+                throw new JSONException("Invalid or duplicate script");
+            XScript script = new XScript();
+            script.fromJSONObject(row);
+            scripts.add(script);
+        }
+        keys.clear();
+        data = rows(obj, FIELD_DEFINITION);
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject row = data.getJSONObject(i);
+            required(row, "collection");
+            required(row, "name");
+            String source = required(row, "luaScript");
+            XHook hook = XHook.create(row);
+            if (hook == null || !hook.isValid() || !keys.add(hook.getObjectId()))
+                throw new JSONException("Invalid or duplicate definition");
+            if (source.startsWith("@") || (!source.contains("\n") && source.endsWith(".lua"))) {
+                source = sources.get(scriptKey(source));
+                if (source == null) throw new JSONException("Missing Lua script");
+            }
+            hook.luaScript = source;
+            definitions.add(hook);
+        }
+        if (settings.isEmpty() && definitions.isEmpty() && assignments.isEmpty())
+            throw new JSONException("No data to restore");
+    }
 
-        if(DebugUtil.isDebug())
-            Log.d(TAG, "FromJson, Dump=" + dumpLog());
+    private static String scriptKey(String name) {
+        String key = name.trim();
+        if (key.startsWith("@")) key = key.substring(1);
+        return key.endsWith(".lua") ? key.substring(0, key.length() - 4) : key;
     }
 
     @Override
