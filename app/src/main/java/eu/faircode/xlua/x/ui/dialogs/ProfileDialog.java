@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatDialogFragment;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.R;
@@ -56,7 +57,6 @@ public class ProfileDialog extends AppCompatDialogFragment {
 
     private Context context;
     private UserClientAppContext app;
-    private UserIdentity identity;
     private final List<PathDetails> paths = new ArrayList<>();
     private final List<SettingPacket> settings = new ArrayList<>();
     private final List<String> hooks = new ArrayList<>();
@@ -68,6 +68,13 @@ public class ProfileDialog extends AppCompatDialogFragment {
     public static final int POS_FLAG_UPDATE = 0x1;
 
     private int posFlag = 0x0;
+    private Function<AppProfile, A_CODE> storeProfile = profile -> PutAppProfileCommand.callEx(context, profile);
+
+    // Isolate submission from the system bridge for UI tests.
+    ProfileDialog setProfileStore(Function<AppProfile, A_CODE> store) {
+        this.storeProfile = store;
+        return this;
+    }
 
 
     public ProfileDialog initKnownProfiles(Context context) {
@@ -84,18 +91,21 @@ public class ProfileDialog extends AppCompatDialogFragment {
     }
 
     public ProfileDialog setApp(Context context, UserClientAppContext app) {
+        UserIdentity identity = UserIdentity.fromUid(app.appUid, app.appPackageName);
+        return setApp(app, GetAppDirectoriesCommand.get(context, identity));
+    }
+
+    ProfileDialog setApp(UserClientAppContext app, List<PathDetails> paths) {
         this.app = app;
-        this.identity = UserIdentity.fromUid(app.appUid, app.appPackageName);
-        ListUtil.addAll(this.paths, GetAppDirectoriesCommand.get(context, this.identity), true);
+        ListUtil.addAll(this.paths, paths, true);
         return this;
     }
 
     public ProfileDialog setSettings(Context context, List<SettingHolder> settings) {
-        for(SettingHolder setting : settings) {
-            SettingPacket packet = new SettingPacket(setting.getName(), setting.getValue());
-            this.settings.add(packet);
-            sharedRegistry.setChecked(SharedRegistry.STATE_TAG_SETTINGS, packet.getObjectId(), true); // Auto-check all settings
-        }
+        List<SettingPacket> packets = new ArrayList<>();
+        for(SettingHolder setting : settings)
+            packets.add(new SettingPacket(setting.getName(), setting.getValue()));
+        setSettingPackets(packets);
 
         if(DebugUtil.isDebug())
             Log.d(TAG, "Settings List=" + ListUtil.size(this.settings));
@@ -108,6 +118,14 @@ public class ProfileDialog extends AppCompatDialogFragment {
     }
 
 
+
+    ProfileDialog setSettingPackets(List<SettingPacket> packets) {
+        for (SettingPacket packet : packets) {
+            this.settings.add(packet);
+            sharedRegistry.setChecked(SharedRegistry.STATE_TAG_SETTINGS, packet.getObjectId(), true);
+        }
+        return this;
+    }
 
     public Pair<Integer, Integer> getStatsExample() {
         int checked = 0;
@@ -257,7 +275,7 @@ public class ProfileDialog extends AppCompatDialogFragment {
                     if(DebugUtil.isDebug())
                         Log.d(TAG, "Sending Put Profile Packet=" + profile);
 
-                    A_CODE result = PutAppProfileCommand.callEx(context, profile);
+                    A_CODE result = storeProfile.apply(profile);
                     if(DebugUtil.isDebug())
                         Log.d(TAG, "Sent Profile Put Packet, Result=" + result.name() + " Profile=" + profile);
 

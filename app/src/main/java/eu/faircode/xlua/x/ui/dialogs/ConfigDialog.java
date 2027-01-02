@@ -25,6 +25,7 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import eu.faircode.xlua.DebugUtil;
 import eu.faircode.xlua.R;
@@ -58,6 +59,13 @@ public class ConfigDialog extends AppCompatDialogFragment implements ConfigAdapt
 
     private XPConfig enabled = null;
     private final List<XPConfig> configs = new ArrayList<>();
+    private Supplier<List<XPConfig>> importConfigSource = () -> GetConfigsCommand.get(context);
+
+    // The full config list, not the manager's potentially filtered adapter contents.
+    ConfigDialog setImportConfigSource(Supplier<List<XPConfig>> source) {
+        this.importConfigSource = source;
+        return this;
+    }
 
     private ConfigAdapter adapter;
     private Button btnEdit, btnApply, btnToFile;
@@ -99,7 +107,7 @@ public class ConfigDialog extends AppCompatDialogFragment implements ConfigAdapt
         return this;
     }
 
-    private void internalSetConfigs(List<XPConfig> configs, String selectedConfig) {
+    void internalSetConfigs(List<XPConfig> configs, String selectedConfig) {
         if(DebugUtil.isDebug())
             Log.d(TAG, "Configs Count=" + ListUtil.size(configs) + " Selected Config=" + selectedConfig);
 
@@ -186,7 +194,7 @@ public class ConfigDialog extends AppCompatDialogFragment implements ConfigAdapt
                 if (config != null) {
                     ConfigCreateDialog.create()
                             .setApp(uid, packageName)
-                            .setConfigs(context, false)
+                            .setConfigs(importConfigSource.get(), null, false)
                             .consumeFileConfig(config)
                             .setOnFinish((res, cfg) -> {
                                 if(baseView != null) {
@@ -200,9 +208,7 @@ public class ConfigDialog extends AppCompatDialogFragment implements ConfigAdapt
                             })
                             .show(getParentFragmentManager(), context.getString(R.string.title_config_modify));
                 } else {
-                    Snackbar.make(baseView != null ? baseView : getView(),
-                            R.string.result_config_read_failed,
-                            Snackbar.LENGTH_LONG).show();
+                    showFileResult(R.string.result_config_read_failed);
                 }
                 break;
 
@@ -211,12 +217,20 @@ public class ConfigDialog extends AppCompatDialogFragment implements ConfigAdapt
                 if (checked != null) {
                     ConfUtils.takePersistablePermissions(context, uri);
                     boolean success = ConfUtils.writeConfigToUri(context, uri, checked);
-                    Snackbar.make(baseView != null ? baseView : getView(),
-                            success ? R.string.result_file_save_success : R.string.result_file_save_failed,
-                            Snackbar.LENGTH_LONG).show();
+                    showFileResult(success ? R.string.result_file_save_success : R.string.result_file_save_failed);
                 }
                 break;
         }
+    }
+
+    private void showFileResult(int message) {
+        // DialogFragment.onCreateDialog does not expose a Fragment view. Attach feedback to
+        // the dialog's own window while it is showing; the caller's root is only a fallback.
+        Dialog dialog = getDialog();
+        View anchor = dialog != null && dialog.getWindow() != null
+                ? dialog.getWindow().getDecorView() : baseView;
+        if (anchor != null)
+            Snackbar.make(anchor, message, Snackbar.LENGTH_LONG).show();
     }
 
     @NonNull
