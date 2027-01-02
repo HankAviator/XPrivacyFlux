@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "Check [troubleshooting](https://github.com/HankAviator/XPrivacyFlux/blob/master/docs/troubleshooting.md) first. Reports are public; redact personal data and secrets. Never attach a full backup."
+      value: "Check the [project README](https://github.com/HankAviator/XPrivacyFlux) and [existing issues](https://github.com/HankAviator/XPrivacyFlux/issues) first. Reports are public; redact personal data and secrets. Never attach a full backup."
   - type: textarea
     id: environment
     attributes:
