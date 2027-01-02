@@ -37,7 +37,7 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
           fi
           chmod +x gradlew
-          ./gradlew --daemon --build-cache --warning-mode all -Psmoke lintDebug testReleaseUnitTest assembleDebugAndroidTest assembleRelease
+          ./gradlew --daemon --warning-mode all -Psmoke lintDebug testReleaseUnitTest assembleDebugAndroidTest assembleRelease
       - name: Name APK from build metadata
         id: apk
         run: |
@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           # Build the normal debug package, not the .smoke instrumentation package.
-          ./gradlew --daemon --build-cache --warning-mode all assembleDebug
+          ./gradlew --daemon --warning-mode all assembleDebug
           dir=app/build/outputs/apk/debug
           metadata="$dir/output-metadata.json"
           jq -e '.applicationId == "io.github.hankaviator.xprivacyflux" and (.elements | length == 1)' "$metadata" >/dev/null
