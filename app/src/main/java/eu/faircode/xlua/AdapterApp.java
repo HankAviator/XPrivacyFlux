@@ -926,7 +926,8 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         };
     }
 
-    private class AppDiffCallback extends DiffUtil.Callback {
+    // Package-visible to verify that an unchanged refresh still rebinds listener ownership.
+    class AppDiffCallback extends DiffUtil.Callback {
         private final boolean refresh;
         private final List<AppXpPacket> prev;
         private final List<AppXpPacket> next;
@@ -969,6 +970,10 @@ public class AdapterApp extends RecyclerView.Adapter<AdapterApp.ViewHolder> impl
         public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
             AppXpPacket app1 = prev.get(oldItemPosition);
             AppXpPacket app2 = next.get(newItemPosition);
+
+            // An unchanged refresh still creates a new packet. Rebind the holder so
+            // nested groups and assignment callbacks use the current packet, not its old copy.
+            if (app1 != app2) return false;
 
             if (!Objects.equals(app1.icon, app2.icon) ||
                     !Objects.equals(app1.label, app2.label) ||
